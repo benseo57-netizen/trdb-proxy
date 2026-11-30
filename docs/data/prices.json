@@ -1280,5 +1280,27 @@
   "tc_insert_west": 194.19,
   "tc_conc_cn": 1.53,
   "tc_conc_west": 41.29
+ },
+ {
+  "date": "2026-11-30",
+  "usd_cny": 6.6544,
+  "wo3": 88574.16,
+  "apt_cn": 74588.77,
+  "apt_rott": 2800.0,
+  "scrap_sludge": 0.68,
+  "scrap_cnc": 78.26,
+  "scrap_ball": 82.03,
+  "conc65": 51013.39,
+  "wc_new": 109.89,
+  "wc_regen": 97.9,
+  "co_sulph": 9856.37,
+  "cn_west_x": 3.322,
+  "regen_ratio": 89.09,
+  "scrap_ins_eu": 79.43825,
+  "tc_sludge_cn": 12.57,
+  "tc_insert_cn": 2.49,
+  "tc_insert_west": 196.67,
+  "tc_conc_cn": 1.53,
+  "tc_conc_west": 43.76
  }
 ]
