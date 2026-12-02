@@ -1710,7 +1710,10 @@ TAG_ORDER = ["원재료 및 시황", "공급망 및 파트너십", "투자 및 M
 #   · 2.5 계열은 '기존 사용자 한정·추후 공지 시까지' 제공되는 구형 모델
 #   · 응답 형식을 스키마로 강제(2026-12-03 trends 형식 오류 재발 방지)
 # 새 모델이 실패(404·권한·한도 초과 등)하면 2.5-flash로 자동 전환한다.
-GEMINI_MODELS = ["gemini-3.8-flash", "gemini-2.5-flash"]
+# 무료 등급 한도(AI Studio Rate Limit 화면, 2026-12-03 확인):
+#   3.8 Flash 5 RPM·250K TPM·20 RPD / 3.5 Flash-Lite 15 RPM·250K TPM·500 RPD
+#   한도는 프로젝트 단위 - BRDB·TRDB가 같이 쓴다(하루 2~4회).
+GEMINI_MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash"]
 
 _TAGS = ["원재료 및 시황", "투자 및 M&A", "정책 및 규제",
          "공급망 및 파트너십", "기술 및 공정"]
@@ -1771,8 +1774,9 @@ def _gemini_json(prompt: str) -> dict:
                     data = json.loads(text)
                 except json.JSONDecodeError:
                     data = json.loads(re.sub(r"^```json\s*|\s*```$", "", text))
-                GEMINI_MODEL_USED = model
-                print(f"  Gemini 응답: {model}")
+                served = getattr(resp, "model_version", "") or ""
+                GEMINI_MODEL_USED = served or model
+                print(f"  Gemini 응답: 요청 {model} / 실제 {served or '미표기'}")
                 return data
             except Exception as ex:
                 last_err = ex
