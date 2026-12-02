@@ -39,7 +39,8 @@ from email.mime.multipart import MIMEMultipart
 from datetime import datetime, timedelta, timezone
 
 from playwright.async_api import async_playwright
-import google.generativeai as genai
+from google import genai
+from google.genai import types as genai_types
 
 
 # ============================================================
@@ -51,7 +52,6 @@ GMAIL_APP_PASS = os.environ['GMAIL_APP_PASSWORD']
 TO_EMAIL       = os.environ['TO_EMAIL']
 BCC_EMAIL      = os.environ.get('BCC_EMAIL', '')
 
-genai.configure(api_key=GEMINI_API_KEY)
 
 # TODO: repo 만든 뒤 REPO_NAME 확정
 GITHUB_USER = "benseo57-netizen"
@@ -1702,6 +1702,90 @@ TAG_ORDER = ["원재료 및 시황", "공급망 및 파트너십", "투자 및 M
              "정책 및 규제", "기술 및 공정"]
 
 
+# ============================================================
+# Gemini 호출 (google-genai SDK)
+# ============================================================
+# 2026-12 변경: google-generativeai(구 SDK) + gemini-2.5-flash
+#   → google-genai + gemini-3.8-flash. 이유:
+#   · 2.5 계열은 '기존 사용자 한정·추후 공지 시까지' 제공되는 구형 모델
+#   · 응답 형식을 스키마로 강제(2026-12-03 trends 형식 오류 재발 방지)
+# 새 모델이 실패(404·권한·한도 초과 등)하면 2.5-flash로 자동 전환한다.
+GEMINI_MODELS = ["gemini-3.8-flash", "gemini-2.5-flash"]
+
+_TAGS = ["원재료 및 시황", "투자 및 M&A", "정책 및 규제",
+         "공급망 및 파트너십", "기술 및 공정"]
+BRIEF_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "articles": {"type": "array", "items": {
+            "type": "object",
+            "properties": {
+                "title":   {"type": "string"},
+                "source":  {"type": "string"},
+                "date":    {"type": "string"},
+                "link":    {"type": "string"},
+                "summary": {"type": "string"},
+                "tag":     {"type": "string", "enum": _TAGS},
+                "region":  {"type": "string"},
+            },
+            "required": ["title", "source", "date", "link", "summary", "tag", "region"],
+        }},
+        "trends": {"type": "array", "items": {
+            "type": "object",
+            "properties": {"title": {"type": "string"}, "body": {"type": "string"}},
+            "required": ["title", "body"],
+        }},
+        "insights": {"type": "array", "items": {"type": "string"}},
+    },
+    "required": ["articles", "trends", "insights"],
+}
+
+_GENAI_CLIENT = None
+GEMINI_MODEL_USED = ""
+
+
+def _gemini_cfg(model: str):
+    kw = dict(response_mime_type="application/json",
+              response_json_schema=BRIEF_SCHEMA)
+    if model.startswith("gemini-2."):
+        kw["temperature"] = 0.2     # 2.5는 기존 설정 유지
+    # Gemini 3 계열은 temperature 기본값(1.0) 유지가 공식 권장
+    return genai_types.GenerateContentConfig(**kw)
+
+
+def _gemini_json(prompt: str) -> dict:
+    global _GENAI_CLIENT, GEMINI_MODEL_USED
+    if _GENAI_CLIENT is None:
+        _GENAI_CLIENT = genai.Client(api_key=GEMINI_API_KEY)
+    last_err = None
+    for model in GEMINI_MODELS:
+        for attempt in range(2):
+            try:
+                if attempt:
+                    print("  30초 대기 후 재시도...")
+                    time.sleep(30)
+                resp = _GENAI_CLIENT.models.generate_content(
+                    model=model, contents=prompt, config=_gemini_cfg(model))
+                text = (resp.text or "").strip()
+                try:
+                    data = json.loads(text)
+                except json.JSONDecodeError:
+                    data = json.loads(re.sub(r"^```json\s*|\s*```$", "", text))
+                GEMINI_MODEL_USED = model
+                print(f"  Gemini 응답: {model}")
+                return data
+            except Exception as ex:
+                last_err = ex
+                msg = str(ex)
+                print(f"  Gemini 오류 [{model}] ({attempt+1}/2): {msg[:200]}")
+                # 모델 없음·권한 없음은 재시도해도 같음 → 바로 다음 모델
+                if any(k in msg for k in ("404", "NOT_FOUND", "403", "PERMISSION_DENIED",
+                                          "not found", "not supported")):
+                    break
+        print(f"  → {model} 포기, 다음 모델로")
+    raise Exception(f"Gemini 전 모델 실패: {last_err}")
+
+
 def analyze(articles, price_data=None, usd_cny=7.15):
     today = now_kst().strftime("%Y년 %m월 %d일")
 
@@ -1818,25 +1902,7 @@ JSON:
 
 articles 최대 30건. trends 2~3개. insights 5~7개. 모든 텍스트 한국어."""
 
-    model = genai.GenerativeModel("gemini-2.5-flash")
-    cfg   = genai.GenerationConfig(response_mime_type="application/json", temperature=0.2)
-
-    for attempt in range(3):
-        try:
-            if attempt:
-                time.sleep(6)
-            resp = model.generate_content(prompt, generation_config=cfg)
-            try:
-                return json.loads(resp.text)
-            except json.JSONDecodeError:
-                return json.loads(re.sub(r"^```json\s*|\s*```$", "", resp.text.strip()))
-        except Exception as ex:
-            print(f"Gemini 오류({attempt+1}/3): {ex}")
-            if attempt < 2:
-                w = 30 * (attempt + 1)
-                print(f"{w}초 대기...")
-                time.sleep(w)
-    raise Exception("Gemini 3회 실패")
+    return _gemini_json(prompt)
 
 
 # ============================================================
