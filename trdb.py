@@ -3078,8 +3078,44 @@ def _normalize_brief(data) -> dict:
     return fixed
 
 
+LAST_RUN_JSON   = "docs/data/last_run.json"   # 직전 성공 실행 시각 (커밋됨)
+BACKUP_GAP      = timedelta(hours=22)
+RUN_STARTED_UTC = datetime.utcnow()
+
+
+def _skip_backup_schedule() -> bool:
+    """GitHub 예약 실행(cron)은 백업이다 (BRDB와 같은 방식).
+
+    정시 실행은 외부 크론(cron-job.org)이 매일 06:10 KST에 수동 실행
+    신호로 건다. GitHub 예약 실행은 몇 시간씩 늦게 오므로 직전 성공 후
+    22시간 이내면 건너뛴다. 외부 크론이 멈춘 날만 대신 돈다.
+    """
+    if os.environ.get("GITHUB_EVENT_NAME") != "schedule":
+        return False
+    try:
+        with open(LAST_RUN_JSON, encoding="utf-8") as f:
+            last = datetime.fromisoformat(json.load(f)["started_utc"])
+    except Exception:
+        return False
+    gap = RUN_STARTED_UTC - last
+    if gap < BACKUP_GAP:
+        print(f"예약 실행(백업): 직전 성공 후 {gap.total_seconds()/3600:.1f}시간 - 건너뜀")
+        return True
+    return False
+
+
+def save_last_run():
+    os.makedirs(os.path.dirname(LAST_RUN_JSON), exist_ok=True)
+    with open(LAST_RUN_JSON, "w", encoding="utf-8") as f:
+        json.dump({"started_utc": RUN_STARTED_UTC.isoformat(timespec="seconds"),
+                   "started_kst": (RUN_STARTED_UTC + timedelta(hours=9)).strftime("%Y-%m-%d %H:%M")},
+                  f, ensure_ascii=False, indent=1)
+
+
 async def main():
     print("=== TRDB 시작 ===")
+    if _skip_backup_schedule():
+        return
 
     usd_cny = get_usd_cny_rate()
 
@@ -3147,6 +3183,7 @@ async def main():
 
     send_email(build_email(data, price_data=price_data, usd_cny=usd_cny,
                            web_url=f"{WEB_BASE}/archive/{stamp}.html"))
+    save_last_run()
     print("=== 완료 ===")
 
 
