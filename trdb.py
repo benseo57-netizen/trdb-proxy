@@ -3073,17 +3073,23 @@ def build_email(data, price_data=None, usd_cny=7.15, web_url=""):
 
 def send_email(html_body):
     today = now_kst().strftime("%Y년 %m월 %d일")
+    if TEST_MODE:
+        to_addr, bcc = GMAIL_USER, []          # 테스트: 본인 계정만, BCC 없음
+        subject = f"[TEST] [텅스텐 산업 Daily Brief] {today} {now_kst():%H:%M}"
+    else:
+        to_addr = TO_EMAIL
+        bcc = [a.strip() for a in BCC_EMAIL.split(',') if a.strip()] if BCC_EMAIL else []
+        subject = f"[텅스텐 산업 Daily Brief] {today}"
     msg = MIMEMultipart("alternative")
-    msg["Subject"] = f"[텅스텐 산업 Daily Brief] {today}"
+    msg["Subject"] = subject
     msg["From"]    = GMAIL_USER
-    msg["To"]      = TO_EMAIL
+    msg["To"]      = to_addr
     msg.attach(MIMEText(html_body, "html", "utf-8"))
 
     with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp:
         smtp.login(GMAIL_USER, GMAIL_APP_PASS)
-        bcc = [a.strip() for a in BCC_EMAIL.split(',') if a.strip()] if BCC_EMAIL else []
-        smtp.sendmail(GMAIL_USER, [TO_EMAIL] + bcc, msg.as_string())
-    print(f"발송 완료 → {TO_EMAIL} (BCC {len(bcc)}명)")
+        smtp.sendmail(GMAIL_USER, [to_addr] + bcc, msg.as_string())
+    print(f"발송 완료 → {'TEST(발신 계정 본인)' if TEST_MODE else TO_EMAIL} (BCC {len(bcc)}명)")
 
 
 # ============================================================
@@ -3152,6 +3158,12 @@ LAST_RUN_JSON   = "docs/data/last_run.json"   # 직전 성공 실행 시각 (커
 BACKUP_GAP      = timedelta(hours=22)
 RUN_STARTED_UTC = datetime.utcnow()
 
+# 테스트 모드 (Actions 'Run workflow'에서 test 체크)
+#   · 메일은 GMAIL_USER(발신 계정) 한 곳에만. TO_EMAIL·BCC 사용 안 함
+#   · 웹은 docs/test/index.html 에만 저장. 실제 브리핑·아카이브는 그대로
+#   · last_run.json·seen.json(중복 사전)을 남기지 않음 → 정기 실행에 영향 없음
+TEST_MODE = os.environ.get("BRIEF_TEST", "").lower() == "true"
+
 
 def _skip_backup_schedule() -> bool:
     """GitHub 예약 실행(cron)은 백업이다 (BRDB와 같은 방식).
@@ -3183,7 +3195,7 @@ def save_last_run():
 
 
 async def main():
-    print("=== TRDB 시작 ===")
+    print("=== TRDB 시작 ===" + ("  [TEST 모드: 발신 계정 본인에게만 발송, BCC 없음]" if TEST_MODE else ""))
     if _skip_backup_schedule():
         return
 
@@ -3235,7 +3247,8 @@ async def main():
         print(f"[트렌드] {len(data.get('trends', []))}개  "
               f"[시사점] {len(data.get('insights', []))}개")
 
-        save_seen(seen, articles)
+        if not TEST_MODE:
+            save_seen(seen, articles)
 
     hist = append_price_history(price_data, usd_cny,
                                 compute_spreads(price_data) if price_data else {})
@@ -3244,16 +3257,25 @@ async def main():
     open("docs/.nojekyll", "w").close()
 
     stamp = now_kst().strftime("%Y-%m-%d")
-    with open("docs/index.html", "w", encoding="utf-8") as f:
-        f.write(build_web(data, price_data, usd_cny, hist, in_archive=False))
-    with open(f"docs/archive/{stamp}.html", "w", encoding="utf-8") as f:
-        f.write(build_web(data, price_data, usd_cny, hist, in_archive=True))
-    build_archive_index()
-    print(f"웹 저장: docs/index.html, docs/archive/{stamp}.html")
+    if TEST_MODE:
+        os.makedirs("docs/test", exist_ok=True)
+        with open("docs/test/index.html", "w", encoding="utf-8") as f:
+            f.write(build_web(data, price_data, usd_cny, hist, in_archive=True))
+        print("웹 저장(TEST): docs/test/index.html")
+        web_url = f"{WEB_BASE}/test/index.html"
+    else:
+        with open("docs/index.html", "w", encoding="utf-8") as f:
+            f.write(build_web(data, price_data, usd_cny, hist, in_archive=False))
+        with open(f"docs/archive/{stamp}.html", "w", encoding="utf-8") as f:
+            f.write(build_web(data, price_data, usd_cny, hist, in_archive=True))
+        build_archive_index()
+        print(f"웹 저장: docs/index.html, docs/archive/{stamp}.html")
+        web_url = f"{WEB_BASE}/archive/{stamp}.html"
 
     send_email(build_email(data, price_data=price_data, usd_cny=usd_cny,
-                           web_url=f"{WEB_BASE}/archive/{stamp}.html"))
-    save_last_run()
+                           web_url=web_url))
+    if not TEST_MODE:
+        save_last_run()
     print("=== 완료 ===")
 
 

@@ -7,7 +7,12 @@ on:
     # 레이트리밋 간섭 방지). GitHub 예약 실행은 7~21시간씩 늦게 오므로
     # 07:44 KST에 걸어 두고, 직전 성공 후 22시간 이내면 trdb.py가 건너뛴다.
     - cron: '44 22 * * *'
-  workflow_dispatch:        # 수동 실행 버튼
+  workflow_dispatch:        # 수동 실행 버튼 (cron-job.org도 이걸로 호출)
+    inputs:
+      test:
+        description: "테스트 모드 - 발신 계정 본인에게만 발송, BCC·실제 페이지·중복사전·실행 기록 건드리지 않음"
+        type: boolean
+        default: false
 
 # 같은 워크플로가 겹쳐 돌면 docs/ 커밋이 충돌한다.
 concurrency:
@@ -41,16 +46,24 @@ jobs:
           GMAIL_USER:         ${{ secrets.GMAIL_USER }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
           TO_EMAIL:           ${{ secrets.TO_EMAIL }}
-          BCC_EMAIL:          ${{ secrets.BCC_EMAIL }}
+          # 테스트 모드면 BCC 시크릿 자체를 넘기지 않는다 (trdb.py에서도 한 번 더 차단)
+          BCC_EMAIL:          ${{ inputs.test != true && secrets.BCC_EMAIL || '' }}
+          BRIEF_TEST:         ${{ inputs.test == true && 'true' || 'false' }}
         run: python trdb.py
 
       - name: Commit results
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add docs/
+          if [ "${{ inputs.test == true }}" = "true" ]; then
+            git add docs/test/            # 테스트 결과 페이지만 올린다
+            MSG="test $(date +%F_%H%M)"
+          else
+            git add docs/
+            MSG="brief $(date +%F)"
+          fi
           git diff --staged --quiet && echo "변경 없음" && exit 0
-          git commit -m "brief $(date +%F)"
+          git commit -m "$MSG"
           # 원격이 앞서 있으면 rebase 후 push. 최대 3회 재시도.
           for i in 1 2 3; do
             git pull --rebase --autostash && git push && exit 0
