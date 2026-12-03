@@ -198,13 +198,16 @@
   .ttl{font-size:16.5px;font-weight:700;line-height:1.45;letter-spacing:-.02em;color:var(--ink)}
   .card.compact .ttl{font-size:15.5px}
   .ttl:hover{color:var(--accent)}
-  .sum{margin:9px 0 0;font-size:14.5px;line-height:1.72;color:var(--ink-2);max-width:68ch}
+  .sum{margin:9px 0 0;font-size:14.5px;line-height:1.72;color:var(--ink-2)}
+  .also{margin:6px 0 0;font-size:12.5px;color:var(--ink-3)}
+  .also a{color:var(--ink-3);text-decoration:underline}
+  .region.rep{background:rgba(28,25,23,.07);color:var(--ink-3);margin-right:6px}
   .empty{color:var(--ink-3);font-size:14px}
 
   /* ---- 흐름 · 시사점 ---- */
   .trend{padding:22px 24px;margin-bottom:12px}
   .trend h3{margin:0 0 8px;font-size:16.5px;font-weight:700;line-height:1.45;letter-spacing:-.02em}
-  .trend p{margin:0;font-size:14.5px;line-height:1.75;color:var(--ink-2);max-width:68ch}
+  .trend p{margin:0;font-size:14.5px;line-height:1.75;color:var(--ink-2)}
   .insights{padding:10px 26px;background:linear-gradient(180deg,var(--accent-soft),transparent 140%),var(--glass-strong)}
   .insights ul{margin:0;padding:0;list-style:none}
   .insights li{position:relative;padding:16px 0 16px 22px;font-size:15px;line-height:1.75;
@@ -274,7 +277,7 @@
     <h2 class="sec-h">SMM 텅스텐 시세</h2>
     <p class="sec-s">2026.12.03 · 증치세 제외 · 품목 옆 태그가 시세 기준일 · W 환산은 회수율 미반영 이론치</p>
     <div class="row">
-      <div><span class="pill up">중국-서방 3.33배</span><span class="pill ok">원가상한 중국 내수·연삭 슬러지 $14.57/kg-WO3</span><span class="pill ok">원가상한 서방·폐 인서트 $197.43/kg-WO3</span><span class="pill flat">재생품 가격비 89.1%</span></div>
+      <div><span class="pill up">중국-서방 3.44배</span><span class="pill ok">원가상한 중국 내수·연삭 슬러지 $14.60/kg-WO3</span><span class="pill ok">원가상한 서방·폐 인서트 $207.41/kg-WO3</span><span class="pill flat">재생품 가격비 89.1%</span></div>
       <button class="btn glass" onclick="dlCsv()">CSV 받기</button>
     </div>
     <div class="tbl panel">
@@ -284,39 +287,39 @@
         </tr></thead>
         <tbody><tr class="grp"><td colspan="4">판매 제품</td></tr>
         <tr>
-          <td><div class="nm">WO3 산화텅스텐<span class="tag">12.02 고시</span></div>
+          <td><div class="nm">WO3 산화텅스텐<span class="tag">12.03 고시</span></div>
               <div class="sub">Tungsten Oxide</div></td>
-          <td class="r"><div class="num">$88,465</div><div class="sub">USD/t</div></td>
-          <td class="r"><div class="num">$111.56</div><div class="sub">/kg-W</div></td>
+          <td class="r"><div class="num">$88,502</div><div class="sub">USD/t</div></td>
+          <td class="r"><div class="num">$111.60</div><div class="sub">/kg-W</div></td>
           <td class="r"><span class="chg flat">0.00%</span></td>
         </tr><tr class="grp"><td colspan="4">벤치마크</td></tr>
         <tr>
-          <td><div class="nm">APT (중국 내수)<span class="tag">12.02 고시</span></div>
+          <td><div class="nm">APT (중국 내수)<span class="tag">12.03 고시</span></div>
               <div class="sub">Ammonium Paratungstate</div></td>
-          <td class="r"><div class="num">$74,497</div><div class="sub">USD/t</div></td>
-          <td class="r"><div class="num">$106.17</div><div class="sub">/kg-W</div></td>
+          <td class="r"><div class="num">$74,528</div><div class="sub">USD/t</div></td>
+          <td class="r"><div class="num">$106.21</div><div class="sub">/kg-W</div></td>
           <td class="r"><span class="chg flat">0.00%</span></td>
         </tr>
         <tr>
-          <td><div class="nm">APT (CIF 로테르담)<span class="tag stale">11.26 고시</span></div>
+          <td><div class="nm">APT (CIF 로테르담)<span class="tag">12.03 고시</span></div>
               <div class="sub">CIF Rotterdam 88.5% APT</div></td>
-          <td class="r"><div class="num">$2,800.00</div><div class="sub">USD/mtu</div></td>
-          <td class="r"><div class="num">$353.14</div><div class="sub">/kg-W</div></td>
-          <td class="r"><span class="chg up">▲ 1.82%</span></td>
+          <td class="r"><div class="num">$2,900.00</div><div class="sub">USD/mtu</div></td>
+          <td class="r"><div class="num">$365.75</div><div class="sub">/kg-W</div></td>
+          <td class="r"><span class="chg up">▲ 3.57%</span></td>
         </tr><tr class="grp"><td colspan="4">원료</td></tr>
         <tr>
-          <td><div class="nm">연삭 슬러지<span class="tag">12.02 고시</span></div>
+          <td><div class="nm">연삭 슬러지<span class="tag">12.03 고시</span></div>
               <div class="sub">Tungsten Steel Scrap from Grinding Process</div></td>
           <td class="r"><div class="num">$0.66</div><div class="sub">USD/kg·%WO3</div></td>
           <td class="r"><div class="num">$83.23</div><div class="sub">/kg-W</div></td>
-          <td class="r"><span class="chg down">▼ 2.39%</span></td>
+          <td class="r"><span class="chg up">▲ 0.04%</span></td>
         </tr>
         <tr>
-          <td><div class="nm">폐 CNC 인서트<span class="tag">12.02 고시</span></div>
+          <td><div class="nm">폐 CNC 인서트<span class="tag">12.03 고시</span></div>
               <div class="sub">Waste CNC Blades</div></td>
-          <td class="r"><div class="num">$75.16</div><div class="sub">USD/kg</div></td>
-          <td class="r"><div class="num">$93.95</div><div class="sub">/kg-W</div></td>
-          <td class="r"><span class="chg down">▼ 2.13%</span></td>
+          <td class="r"><div class="num">$75.19</div><div class="sub">USD/kg</div></td>
+          <td class="r"><div class="num">$93.99</div><div class="sub">/kg-W</div></td>
+          <td class="r"><span class="chg up">▲ 0.04%</span></td>
         </tr>
         <tr>
           <td><div class="nm">폐 인서트 (유럽)<span class="tag stale">10.15 뉴스</span></div>
@@ -326,39 +329,39 @@
           <td class="r"><span class="chg flat">—</span></td>
         </tr>
         <tr>
-          <td><div class="nm">폐 볼치<span class="tag">12.02 고시</span></div>
+          <td><div class="nm">폐 볼치<span class="tag">12.03 고시</span></div>
               <div class="sub">Waste Ball Teeth</div></td>
-          <td class="r"><div class="num">$79.67</div><div class="sub">USD/kg</div></td>
-          <td class="r"><div class="num">$94.28</div><div class="sub">/kg-W</div></td>
-          <td class="r"><span class="chg down">▼ 2.92%</span></td>
+          <td class="r"><div class="num">$79.71</div><div class="sub">USD/kg</div></td>
+          <td class="r"><div class="num">$94.33</div><div class="sub">/kg-W</div></td>
+          <td class="r"><span class="chg up">▲ 0.04%</span></td>
         </tr>
         <tr>
-          <td><div class="nm">흑중석 정광 65%<span class="tag">12.02 고시</span></div>
+          <td><div class="nm">흑중석 정광 65%<span class="tag">12.03 고시</span></div>
               <div class="sub">Wolframite Concentrate 65%</div></td>
-          <td class="r"><div class="num">$50,285</div><div class="sub">USD/std t</div></td>
-          <td class="r"><div class="num">$97.57</div><div class="sub">/kg-W</div></td>
-          <td class="r"><span class="chg down">▼ 1.31%</span></td>
+          <td class="r"><div class="num">$50,307</div><div class="sub">USD/std t</div></td>
+          <td class="r"><div class="num">$97.61</div><div class="sub">/kg-W</div></td>
+          <td class="r"><span class="chg flat">0.00%</span></td>
         </tr><tr class="grp"><td colspan="4">참고</td></tr>
         <tr>
-          <td><div class="nm">WC 분말 (신품)<span class="tag">12.02 고시</span></div>
+          <td><div class="nm">WC 분말 (신품)<span class="tag">12.03 고시</span></div>
               <div class="sub">Tungsten Carbide Powder</div></td>
-          <td class="r"><div class="num">$109.75</div><div class="sub">USD/kg</div></td>
-          <td class="r"><div class="num">$116.92</div><div class="sub">/kg-W</div></td>
+          <td class="r"><div class="num">$109.80</div><div class="sub">USD/kg</div></td>
+          <td class="r"><div class="num">$116.97</div><div class="sub">/kg-W</div></td>
           <td class="r"><span class="chg flat">0.00%</span></td>
         </tr>
         <tr>
-          <td><div class="nm">WC 분말 (재생)<span class="tag">12.02 고시</span></div>
+          <td><div class="nm">WC 분말 (재생)<span class="tag">12.03 고시</span></div>
               <div class="sub">Regenerated Tungsten Carbide Powder</div></td>
-          <td class="r"><div class="num">$97.78</div><div class="sub">USD/kg</div></td>
-          <td class="r"><div class="num">$104.17</div><div class="sub">/kg-W</div></td>
+          <td class="r"><div class="num">$97.82</div><div class="sub">USD/kg</div></td>
+          <td class="r"><div class="num">$104.21</div><div class="sub">/kg-W</div></td>
           <td class="r"><span class="chg flat">0.00%</span></td>
         </tr><tr class="grp"><td colspan="4">동반금속</td></tr>
         <tr>
-          <td><div class="nm">황산코발트<span class="tag">12.02 고시</span></div>
+          <td><div class="nm">황산코발트<span class="tag">12.03 고시</span></div>
               <div class="sub">Cobalt Sulphate</div></td>
-          <td class="r"><div class="num">$10,144</div><div class="sub">USD/t</div></td>
-          <td class="r"><div class="num">$49,481</div><div class="sub">Co 환산</div></td>
-          <td class="r"><span class="chg up">▲ 3.04%</span></td>
+          <td class="r"><div class="num">$10,314</div><div class="sub">USD/t</div></td>
+          <td class="r"><div class="num">$50,313</div><div class="sub">Co 환산</div></td>
+          <td class="r"><span class="chg up">▲ 1.64%</span></td>
         </tr></tbody>
       </table>
     </div>
@@ -367,22 +370,22 @@
       <div class="mx-title">목표 원가 상한
         <span>$/kg-WO3 · CAPEX+OPEX 허용 한도</span></div>
       <table class="px wide">
-        <thead><tr><th>원료</th><th class="r">중국 내수<div class="sub">판매 $88.46</div></th><th class="r">서방<div class="sub">판매 $294.26</div></th></tr></thead>
+        <thead><tr><th>원료</th><th class="r">중국 내수<div class="sub">판매 $88.50</div></th><th class="r">서방<div class="sub">판매 $304.77</div></th></tr></thead>
         <tbody>
         <tr>
           <td><div class="nm">연삭 슬러지</div>
               <div class="sub">WO3 1%당 단가 고시 — 함량 가정 불필요</div></td>
-          <td class="r"><div class="num good">$14.57</div><div class="sub">원료비 $69.47 = WO3 1.05kg × $66.00</div><div class="sub">SMM 연삭 슬러지</div></td><td class="r"><span class="sub">서방 고시 시세 없음</span></td>
+          <td class="r"><div class="num good">$14.60</div><div class="sub">원료비 $69.47 = WO3 1.05kg × $66.00</div><div class="sub">SMM 연삭 슬러지</div></td><td class="r"><span class="sub">서방 고시 시세 없음</span></td>
         </tr>
         <tr>
           <td><div class="nm">폐 인서트</div>
               <div class="sub">W 80% 가정 (실거래는 분석치 정산)</div></td>
-          <td class="r"><div class="num good">$5.62</div><div class="sub">원료비 $78.42 = 1.04kg × $75.16</div><div class="sub">SMM 폐 CNC 인서트</div></td><td class="r"><div class="num good">$197.43</div><div class="sub">원료비 $82.12 = 1.04kg × $78.71</div><div class="sub">SMM 폐 인서트 (유럽) (€72.50/kg, 10.15 뉴스)</div></td>
+          <td class="r"><div class="num good">$5.63</div><div class="sub">원료비 $78.45 = 1.04kg × $75.19</div><div class="sub">SMM 폐 CNC 인서트</div></td><td class="r"><div class="num good">$207.41</div><div class="sub">원료비 $82.12 = 1.04kg × $78.71</div><div class="sub">SMM 폐 인서트 (유럽) (€72.50/kg, 10.15 뉴스)</div></td>
         </tr>
         <tr>
           <td><div class="nm">흑중석 정광 65%</div>
               <div class="sub">WO3 65% → W 51.5%</div></td>
-          <td class="r"><div class="num good">$2.60</div><div class="sub">원료비 $81.44 = 1.62kg × $50.29</div><div class="sub">SMM 흑중석 정광 65%</div></td><td class="r"><div class="num good">$43.76</div><div class="sub">원료비 $235.79 = WO3 1.05kg × $224.00</div><div class="sub">로테르담 APT $2,800/mtu × 80%</div></td>
+          <td class="r"><div class="num good">$2.61</div><div class="sub">원료비 $81.47 = 1.62kg × $50.31</div><div class="sub">SMM 흑중석 정광 65%</div></td><td class="r"><div class="num good">$45.32</div><div class="sub">원료비 $244.21 = WO3 1.05kg × $232.00</div><div class="sub">로테르담 APT $2,900/mtu × 80%</div></td>
         </tr></tbody>
       </table>
     </div>
@@ -397,8 +400,8 @@
       <table class="px kv"><tbody>
         <tr><td><div class="nm">중국-서방 배수</div>
           <div class="sub">CIF 로테르담 APT ÷ 중국 내수 APT</div>
-          <div class="sub">로테르담 $2,800/mtu × 88.5 = $247,800/t</div></td>
-          <td class="big bad">3.33배</td></tr>
+          <div class="sub">로테르담 $2,900/mtu × 88.5 = $256,650/t</div></td>
+          <td class="big bad">3.44배</td></tr>
         <tr><td><div class="nm">재생품 가격비</div>
           <div class="sub">재생 WC 분말 ÷ 신품 WC 분말 (참고)</div></td>
           <td class="big">89.1%</td></tr></tbody></table>
@@ -409,42 +412,42 @@
         <div class="fold tbl panel"><table class="px"><tbody><tr class="grp"><td colspan="3">스크랩</td></tr>
         <tr>
           <td><div class="nm">폐 드릴비트</div><div class="sub">Tungsten Drill Bit Scrap</div></td>
-          <td class="r"><div class="num">78.17 ~ 84.18</div></td>
+          <td class="r"><div class="num">78.20 ~ 84.22</div></td>
           <td class="r"><span class="sub">USD/kg</span></td>
         </tr>
         <tr>
           <td><div class="nm">폐 로드</div><div class="sub">Tungsten Rod Scrap</div></td>
-          <td class="r"><div class="num">76.67 ~ 81.17</div></td>
+          <td class="r"><div class="num">76.70 ~ 81.21</div></td>
           <td class="r"><span class="sub">USD/kg</span></td>
         </tr>
         <tr>
           <td><div class="nm">폐 합금 블레이드</div><div class="sub">Tungsten Alloy Blade Scrap (Domestic)</div></td>
-          <td class="r"><div class="num">67.65 ~ 69.15</div></td>
+          <td class="r"><div class="num">67.67 ~ 69.18</div></td>
           <td class="r"><span class="sub">USD/kg</span></td>
         </tr>
         <tr>
           <td><div class="nm">폐 앤빌</div><div class="sub">Waste Anvils</div></td>
-          <td class="r"><div class="num">75.16 ~ 78.17</div></td>
+          <td class="r"><div class="num">75.19 ~ 78.20</div></td>
           <td class="r"><span class="sub">USD/kg</span></td>
         </tr>
         <tr>
           <td><div class="nm">폐 롤러링</div><div class="sub">Waste Roller Rings</div></td>
-          <td class="r"><div class="num">57.12 ~ 60.13</div></td>
+          <td class="r"><div class="num">57.15 ~ 60.15</div></td>
           <td class="r"><span class="sub">USD/kg</span></td>
         </tr>
         <tr>
           <td><div class="nm">폐 칩·와이어</div><div class="sub">Waste Tungsten Chips, Wires</div></td>
-          <td class="r"><div class="num">79.67 ~ 85.68</div></td>
+          <td class="r"><div class="num">79.71 ~ 85.72</div></td>
           <td class="r"><span class="sub">USD/kg</span></td>
         </tr>
         <tr>
           <td><div class="nm">폐 블록·시트</div><div class="sub">Waste Tungsten Blocks, Sheets</div></td>
-          <td class="r"><div class="num">81.17 ~ 87.19</div></td>
+          <td class="r"><div class="num">81.21 ~ 87.22</div></td>
           <td class="r"><span class="sub">USD/kg</span></td>
         </tr><tr class="grp"><td colspan="3">분말</td></tr>
         <tr>
           <td><div class="nm">W 분말</div><div class="sub">Tungsten Powder</div></td>
-          <td class="r"><div class="num">110.41 ~ 114.41</div></td>
+          <td class="r"><div class="num">110.46 ~ 114.45</div></td>
           <td class="r"><span class="sub">USD/kg</span></td>
         </tr>
         <tr>
@@ -454,27 +457,27 @@
         </tr><tr class="grp"><td colspan="3">화합물</td></tr>
         <tr>
           <td><div class="nm">AMT</div><div class="sub">Ammonium Metatungstate (AMT)</div></td>
-          <td class="r"><div class="num">103,763.43 ~ 113,075.54</div></td>
+          <td class="r"><div class="num">103,807.13 ~ 113,123.15</div></td>
           <td class="r"><span class="sub">USD/tonne</span></td>
         </tr>
         <tr>
           <td><div class="nm">페로텅스텐 70%+</div><div class="sub">Ferrotungsten ≥70%</div></td>
-          <td class="r"><div class="num">69,840.77 ~ 71,171.07</div></td>
+          <td class="r"><div class="num">69,870.18 ~ 71,201.04</div></td>
           <td class="r"><span class="sub">USD/tonne</span></td>
         </tr>
         <tr>
           <td><div class="nm">FeW 로테르담</div><div class="sub">Rotterdam 75% Ferro-tungsten</div></td>
-          <td class="r"><div class="num">140.00 ~ 150.00</div></td>
+          <td class="r"><div class="num">150.00 ~ 160.00</div></td>
           <td class="r"><span class="sub">USD/kg tungsten</span></td>
         </tr>
         <tr>
           <td><div class="nm">텅스텐산나트륨</div><div class="sub">Sodium Tungstate</div></td>
-          <td class="r"><div class="num">65,184.72 ~ 67,180.17</div></td>
+          <td class="r"><div class="num">65,212.17 ~ 67,208.46</div></td>
           <td class="r"><span class="sub">USD/tonne</span></td>
         </tr>
         <tr>
           <td><div class="nm">페로텅스텐 75-85%</div><div class="sub">Ferrotungsten 75-85%</div></td>
-          <td class="r"><div class="num">71,171.07 ~ 73,831.67</div></td>
+          <td class="r"><div class="num">71,201.04 ~ 73,862.76</div></td>
           <td class="r"><span class="sub">USD/tonne</span></td>
         </tr>
         <tr>
@@ -489,22 +492,22 @@
         </tr><tr class="grp"><td colspan="3">원광</td></tr>
         <tr>
           <td><div class="nm">회중석 정광 65%</div><div class="sub">Scheelite Concentrate 65%</div></td>
-          <td class="r"><div class="num">49,221.12 ~ 51,083.54</div></td>
+          <td class="r"><div class="num">49,241.84 ~ 51,105.05</div></td>
           <td class="r"><span class="sub">USD/standard tonne</span></td>
         </tr>
         <tr>
           <td><div class="nm">흑중석 정광 55%</div><div class="sub">Wolframite Concentrate 55%</div></td>
-          <td class="r"><div class="num">48,555.97 ~ 50,019.30</div></td>
+          <td class="r"><div class="num">48,576.41 ~ 50,040.36</div></td>
           <td class="r"><span class="sub">USD/standard tonne</span></td>
         </tr>
         <tr>
           <td><div class="nm">회중석 정광 30-40%</div><div class="sub">Scheelite Concentrate (30%-40% WO₃)</div></td>
-          <td class="r"><div class="num">46,560.51 ~ 47,890.82</div></td>
+          <td class="r"><div class="num">46,580.12 ~ 47,910.98</div></td>
           <td class="r"><span class="sub">USD/standard tonne</span></td>
         </tr><tr class="grp"><td colspan="3">금속</td></tr>
         <tr>
           <td><div class="nm">텅스텐 봉 1#</div><div class="sub">1# Tungsten bar</div></td>
-          <td class="r"><div class="num">125.05 ~ 133.03</div></td>
+          <td class="r"><div class="num">125.10 ~ 133.09</div></td>
           <td class="r"><span class="sub">USD/kg</span></td>
         </tr>
         <tr>
@@ -539,7 +542,7 @@
       <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
       <script>
 (function() {
-  const D = {"labels": ["11-01", "11-02", "11-03", "11-04", "11-05", "11-07", "11-08", "11-09", "11-10", "11-11", "11-12", "11-13", "11-14", "11-15", "11-16", "11-17", "11-18", "11-20", "11-21", "11-22", "11-23", "11-24", "11-25", "11-26", "11-27", "11-28", "11-29", "11-30", "12-02", "12-03"], "wo3": [81493.74, 81579.25, 81662.48, 82045.72, 82013.84, 84717.7, 84717.7, 84626.55, 85993.82, 85907.77, 86642.36, 87013.03, 87013.03, 87013.03, 87019.56, 87459.37, 87770.8, 87438.37, 87438.37, 87438.37, 87683.84, 87778.72, 88453.01, 88356.07, 88498.24, 88498.24, 88498.24, 88574.16, 88616.84, 88464.98], "apt_cn": [70230.38, 70304.07, 70375.8, 70797.52, 70770.0, 72142.41, 72142.41, 72064.8, 72764.0, 72691.19, 73414.51, 73728.6, 73728.6, 73728.6, 73734.13, 74157.56, 74472.19, 74190.13, 74190.13, 74190.13, 74398.41, 74478.91, 75151.81, 75069.44, 75190.23, 75190.23, 75190.23, 74588.77, 74624.71, 74496.82], "conc65": [45981.02, 46029.27, 46474.58, 47242.46, 47885.5, 48977.42, 48977.42, 48924.73, 49744.12, 49694.34, 50133.52, 50348.0, 50348.0, 50348.0, 50351.78, 50413.84, 50401.72, 50210.82, 50210.82, 50210.82, 50351.78, 50406.26, 50943.61, 50887.78, 50969.66, 50969.66, 50969.66, 51013.39, 51037.97, 50285.36], "cn_west_x": [3.528, 3.525, 3.521, 3.5, 3.501, 3.435, 3.435, 3.439, 3.406, 3.409, 3.375, 3.301, 3.301, 3.301, 3.301, 3.282, 3.268, 3.28, 3.28, 3.28, 3.271, 3.268, 3.238, 3.242, 3.296, 3.296, 3.296, 3.322, 3.321, 3.326], "tc_sludge_cn": [9.0, 9.08, 9.16, 9.52, 9.49, 12.06, 12.06, 11.97, 13.27, 13.19, 11.78, 11.08, 11.08, 11.08, 11.09, 11.51, 11.8, 12.54, 12.54, 12.54, 11.72, 11.81, 12.45, 12.36, 12.49, 12.49, 12.49, 12.57, 12.61, 14.57], "tc_insert_cn": [3.99, 3.99, 2.44, 2.28, 0.71, 1.67, 1.67, 1.66, 2.15, 2.14, 1.21, 1.22, 1.22, 1.22, 1.21, 1.54, 1.85, 1.84, 1.84, 1.84, 1.84, 1.85, 2.48, 2.48, 2.48, 2.48, 2.48, 2.49, 4.06, 5.62], "tc_conc_cn": [2.95, 2.96, 2.31, 1.43, 0.36, 1.16, 1.16, 1.16, 1.13, 1.13, 1.12, 1.12, 1.12, 1.12, 1.12, 1.44, 1.76, 1.75, 1.75, 1.75, 1.75, 1.76, 1.53, 1.52, 1.53, 1.53, 1.53, 1.53, 1.53, 2.6], "tc_insert_west": [188.65, 188.65, 188.32, 188.25, 187.58, 191.99, 191.99, 191.99, 193.54, 193.38, 193.66, 189.04, 189.26, 189.26, 189.26, 189.36, 189.37, 189.34, 189.36, 189.36, 189.36, 189.75, 189.2, 189.41, 194.06, 194.19, 194.19, 196.67, 197.04, 197.43], "tc_conc_west": [37.37, 37.37, 37.37, 37.02, 37.02, 40.66, 40.66, 40.66, 42.42, 42.42, 42.04, 41.29, 41.29, 41.29, 41.29, 41.1, 40.91, 40.91, 40.91, 40.91, 40.91, 40.91, 40.55, 40.55, 41.29, 41.29, 41.29, 43.76, 43.76, 43.76]};
+  const D = {"labels": ["11-01", "11-02", "11-03", "11-04", "11-05", "11-07", "11-08", "11-09", "11-10", "11-11", "11-12", "11-13", "11-14", "11-15", "11-16", "11-17", "11-18", "11-20", "11-21", "11-22", "11-23", "11-24", "11-25", "11-26", "11-27", "11-28", "11-29", "11-30", "12-02", "12-03"], "wo3": [81493.74, 81579.25, 81662.48, 82045.72, 82013.84, 84717.7, 84717.7, 84626.55, 85993.82, 85907.77, 86642.36, 87013.03, 87013.03, 87013.03, 87019.56, 87459.37, 87770.8, 87438.37, 87438.37, 87438.37, 87683.84, 87778.72, 88453.01, 88356.07, 88498.24, 88498.24, 88498.24, 88574.16, 88616.84, 88502.23], "apt_cn": [70230.38, 70304.07, 70375.8, 70797.52, 70770.0, 72142.41, 72142.41, 72064.8, 72764.0, 72691.19, 73414.51, 73728.6, 73728.6, 73728.6, 73734.13, 74157.56, 74472.19, 74190.13, 74190.13, 74190.13, 74398.41, 74478.91, 75151.81, 75069.44, 75190.23, 75190.23, 75190.23, 74588.77, 74624.71, 74528.19], "conc65": [45981.02, 46029.27, 46474.58, 47242.46, 47885.5, 48977.42, 48977.42, 48924.73, 49744.12, 49694.34, 50133.52, 50348.0, 50348.0, 50348.0, 50351.78, 50413.84, 50401.72, 50210.82, 50210.82, 50210.82, 50351.78, 50406.26, 50943.61, 50887.78, 50969.66, 50969.66, 50969.66, 51013.39, 51037.97, 50306.53], "cn_west_x": [3.528, 3.525, 3.521, 3.5, 3.501, 3.435, 3.435, 3.439, 3.406, 3.409, 3.375, 3.301, 3.301, 3.301, 3.301, 3.282, 3.268, 3.28, 3.28, 3.28, 3.271, 3.268, 3.238, 3.242, 3.296, 3.296, 3.296, 3.322, 3.321, 3.444], "tc_sludge_cn": [9.0, 9.08, 9.16, 9.52, 9.49, 12.06, 12.06, 11.97, 13.27, 13.19, 11.78, 11.08, 11.08, 11.08, 11.09, 11.51, 11.8, 12.54, 12.54, 12.54, 11.72, 11.81, 12.45, 12.36, 12.49, 12.49, 12.49, 12.57, 12.61, 14.6], "tc_insert_cn": [3.99, 3.99, 2.44, 2.28, 0.71, 1.67, 1.67, 1.66, 2.15, 2.14, 1.21, 1.22, 1.22, 1.22, 1.21, 1.54, 1.85, 1.84, 1.84, 1.84, 1.84, 1.85, 2.48, 2.48, 2.48, 2.48, 2.48, 2.49, 4.06, 5.63], "tc_conc_cn": [2.95, 2.96, 2.31, 1.43, 0.36, 1.16, 1.16, 1.16, 1.13, 1.13, 1.12, 1.12, 1.12, 1.12, 1.12, 1.44, 1.76, 1.75, 1.75, 1.75, 1.75, 1.76, 1.53, 1.52, 1.53, 1.53, 1.53, 1.53, 1.53, 2.61], "tc_insert_west": [188.65, 188.65, 188.32, 188.25, 187.58, 191.99, 191.99, 191.99, 193.54, 193.38, 193.66, 189.04, 189.26, 189.26, 189.26, 189.36, 189.37, 189.34, 189.36, 189.36, 189.36, 189.75, 189.2, 189.41, 194.06, 194.19, 194.19, 196.67, 197.04, 207.41], "tc_conc_west": [37.37, 37.37, 37.37, 37.02, 37.02, 40.66, 40.66, 40.66, 42.42, 42.42, 42.04, 41.29, 41.29, 41.29, 41.29, 41.1, 40.91, 40.91, 40.91, 40.91, 40.91, 40.91, 40.55, 40.55, 41.29, 41.29, 41.29, 43.76, 43.76, 45.32]};
   const css = getComputedStyle(document.documentElement);
   const INK = css.getPropertyValue('--ink').trim() || '#1c1917';
   Chart.defaults.font.family = css.getPropertyValue('--font').trim();
@@ -622,24 +625,96 @@ function dlCsv() {
     <h2 class="sec-h">분야별 기사</h2>
     <p class="sec-s">분야별 상위 3건 표시 · 4번째부터는 펼쳐서 확인</p>
     
-        <h3 class="grp-h">공급망 및 파트너십<em>2</em></h3>
+        <h3 class="grp-h">원재료 및 시황<em>4</em></h3>
+        
+        <article class="card glass">
+          <div class="meta"><span class="region">유럽</span><span>Shanghai Metals Market · 2026-12-03</span></div>
+          <a class="ttl" href="https://news.metal.com/newscontent/VJ4J23D2E6RY7UEMOSJLJJKOQOQIEJSN6WPLLOQ-apt-prices-in-rotterdam-rise-to-2800-3000mtu-amid-tight-supply-and-high-deals" target="_blank" rel="noopener">로테르담 산화텅스텐(APT) 가격, 공급 긴장과 고가 거래 속 톤당 2,800~3,000달러로 상승</a>
+          <p class="sum">유럽 로테르담 시장의 산화텅스텐(APT) 가격이 타이트한 공급 상황과 높은 체결가에 힘입어 톤당 2,800~3,000달러 수준으로 상승했다. 이는 글로벌 중간재 시장의 수급 부족 현상을 직접적으로 보여주며 재생 원료의 경제성 확보에 유리한 환경을 조성한다.</p>
+        </article>
+        <article class="card glass">
+          <div class="meta"><span class="region">글로벌</span><span>InvestorNews · 2026-12-01</span></div>
+          <a class="ttl" href="https://investornews.com/market-opinion/almontys-lewis-black-on-tungstens-supply-squeeze-and-a-382-revenue-surge/" target="_blank" rel="noopener">알몬티 루이스 블랙 CEO, 텅스텐 공급난 속 382% 매출 급증 발표</a>
+          <p class="sum">알몬티 인더스트리즈는 텅스텐 가격 상승에 힘입어 3분기 매출이 전년 동기 대비 382% 급증한 4,190만 캐나다달러를 기록했다고 밝혔다. 루이스 블랙 CEO는 높은 영업이익률을 강조하며 한국 상동광산의 본격 생산이 마진 확대를 이끌 핵심 모델이 될 것이라고 설명했다.</p>
+        </article>
+        <article class="card glass">
+          <div class="meta"><span class="region">유럽</span><span>비건뉴스 · 2026-12-01</span></div>
+          <a class="ttl" href="https://www.vegannews.co.kr/news/article.html?no=414346" target="_blank" rel="noopener">텅스텐웨스트, 12월 7일 반기 실적 발표…헤머던 광산 가동 확대 논의</a>
+          <p class="sum">영국 헤머던 광산을 운영하는 텅스텐웨스트가 오는 12월 7일 반기 실적 발표를 앞두고 광산 가동 확대 방안을 논의한다. 서방 지역의 신규 광산 생산 능력 확충 여부가 시장의 주요 관심사로 부각되고 있다.</p>
+        </article>
+            <details>
+              <summary class="more">나머지 1건 보기</summary>
+              <div class="fold">
+        <article class="card glass compact">
+          <div class="meta"><span class="region">중국</span><span>Shanghai Metals Market · 2026-11-30</span></div>
+          <a class="ttl" href="https://news.metal.com/newscontent/HPB5VARH5DEOFEKK3BSVVGGE6CM7WDR3KILQHRY-hunan-nonferrous-metals-huangshaping-mining-to-auction-tungsten-concentrates" target="_blank" rel="noopener">후난비철금속 황샤핑광산, 텅스텐 정광 경매 실시</a>
+          <p class="sum">중국 후난비철금속 산하 황샤핑광산이 텅스텐 정광 물량에 대한 공개 경매를 진행한다. 중국 내 주요 광산의 현물 물량 경매는 현지 시장의 정광 가격 형성과 수급 긴장도를 가늠하는 지표가 된다.</p>
+        </article></div>
+            </details>
+        <h3 class="grp-h">공급망 및 파트너십<em>3</em></h3>
+        
+        <article class="card glass">
+          <div class="meta"><span class="region">한국</span><span>톱스타뉴스 · 2026-12-03</span></div>
+          <a class="ttl" href="https://www.topstarnews.net/news/articleView.html?idxno=16292571" target="_blank" rel="noopener">비츠로넥스텍, 매출액 대비 12.5% 규모 텅스텐 부품 단일 공급계약 체결</a>
+          <p class="sum">비츠로넥스텍이 최근 매출액의 12.5%에 달하는 대규모 텅스텐 부품 단일 공급계약을 체결했다. 국내 수요 산업 및 특수 부품 제조 분야에서 안정적인 수주 실적을 기록하며 텅스텐 소재 가공 수요를 뒷받침하고 있다.</p>
+        </article>
+        <article class="card glass">
+          <div class="meta"><span class="region">미국</span><span>MINING.COM · 2026-11-30</span></div>
+          <a class="ttl" href="https://www.mining.com/gunnison-guardian-to-jointly-target-us-defence-supply-chains/" target="_blank" rel="noopener">거니스톤과 가디언, 미국 방산 공급망 공동 공략 체제 구축</a>
+          <p class="sum">거니스톤과 가디언이 미국의 엄격한 방산 조달 규제에 부응하기 위해 미국 방위산업 공급망을 공동으로 공략하기 위한 파트너십을 체결했다. 관통자 등 특수 방산 분야에서 중국산 텅스텐을 배제하고 자국 내 조달망을 강화하는 전략적 행보이다.</p>
+        </article>
+        <article class="card glass">
+          <div class="meta"><span class="region">일본</span><span>Investing.com 한국어 · 2026-11-30</span></div>
+          <a class="ttl" href="https://kr.investing.com/news/stock-market-news/article-2192471" target="_blank" rel="noopener">미쓰비시상사, 중국 수출규제 대응해 우즈베키스탄서 텅스텐 조달 추진</a>
+          <p class="sum">일본 미쓰비시상사가 중국의 엄격한 텅스텐 수출 통제에 대응하기 위해 우즈베키스탄으로부터 텅스텐 조달을 본격 추진한다. 글로벌 상사가 공급망 다변화를 위해 중국 외 지역으로 1차 원료 소스를 적극 다변화하는 대표적 사례이다.</p>
+        </article>
+        <h3 class="grp-h">투자 및 M&amp;A<em>6</em></h3>
+        
+        <article class="card glass">
+          <div class="meta"><span class="region">미국</span><span>WPSD Local 6 · 2026-12-03</span></div>
+          <a class="ttl" href="https://www.wpsdlocal6.com/news/tungco-selects-caldwell-county-for-33m-tungsten-recycling-project-plans-70-jobs/article_ceeb7136-2eef-49e1-b8c9-94ff2b4bef41.html" target="_blank" rel="noopener">텅코, 미국 칼드웰 카운티에 3,300만 달러 규모 텅스텐 리사이클링 프로젝트 부지 선정 및 70개 일자리 창출 계획</a>
+          <p class="sum">미국 텅스텐 리사이클링 전문 기업 텅코가 칼드웰 카운티에 3,300만 달러를 투자해 새로운 텅스텐 리사이클링 시설을 구축하고 70개의 신규 일자리를 창출할 계획이다. 이번 투자는 북미 지역의 초경 스크랩 처리 및 재활용 원료 공급 능력을 확대하는 데 직접적인 영향을 미칠 것으로 보인다.</p>
+        </article>
+        <article class="card glass">
+          <div class="meta"><span class="region">베트남</span><span>Vietnam.vn · 2026-12-01</span></div>
+          <a class="ttl" href="https://www.vietnam.vn/ko/msr-du-kien-lai-280-trieu-usd-nam-2026-mo-rong-chuoi-gia-tri-vonfram" target="_blank" rel="noopener">마산하이테크머티리얼즈(MSR), 텅스텐 가치사슬 확장으로 2026년 2억 8천만 달러 이익 전망</a>
+          <p class="sum">베트남 마산하이테크머티리얼즈(MSR)는 2026년 첫 10개월 동안 전년 동기 대비 5.1배 증가한 29조 7,10억 동의 순매출을 기록했으며, 연간 세후 순이익이 2억 6,000만~2억 8,000만 달러에 이를 것으로 전망했다. 회사는 높은 텅스텐 가격을 바탕으로 채굴부터 심층 가공 및 재활용 부문까지 가치사슬을 확장하고 있다.</p>
+        </article>
+        <article class="card glass">
+          <div class="meta"><span class="region">미국</span><span>AZoMining · 2026-12-03</span></div>
+          <a class="ttl" href="https://news.google.com/rss/articles/CBMiXEFVX3lxTFBRZHQyVGZqRGFZTmVqMXl5TUhFYWFzVUpzOVpWYjRxUXJzakhsT2ZzVzlwV19mWjVnT0E2dDlWbU04M0hQRjgyY0FuXzFTOVBOTWRYTGp1MDZkYjF0?oc=5" target="_blank" rel="noopener">피나클 미네랄스, APT 텅스텐 자산 인수 완료 및 130만 호주달러 규모 자금 조달·유타주 프로젝트 착수</a>
+          <p class="sum">피나클 미네랄스가 APT 텅스텐 관련 자산 인수를 완료하고 130만 호주달러 규모의 지분 발행을 마친 뒤 미국 유타주에서의 첫 탐사 및 개발 프로그램에 착수했다. 이번 조달과 자산 인수를 통해 북미 지역의 텅스텐 중간재 공급망 진입을 본격화하고 있다.</p>
+        </article>
+            <details>
+              <summary class="more">나머지 3건 보기</summary>
+              <div class="fold">
+        <article class="card glass compact">
+          <div class="meta"><span class="region">호주</span><span>Crux Investor · 2026-12-03</span></div>
+          <a class="ttl" href="https://www.cruxinvestor.com/posts/eq-resources-asxeqr-debt-free-tungsten-producer-to-double-crushing-capacity-13002" target="_blank" rel="noopener">무차입 텅스텐 생산 기업 EQ 리소스, 파쇄 용량 두 배 확대 추진</a>
+          <p class="sum">호주 텅스텐 생산 기업인 EQ 리소스가 무차입 경영 기조 속에서 광산의 파쇄 처리 용량을 두 배로 확대하기 위한 시설 개선을 추진한다. 이번 확장을 통해 정광 생산량을 늘려 타이트한 글로벌 텅스텐 수급에 대응할 계획이다.</p>
+        </article>
+        <article class="card glass compact">
+          <div class="meta"><span class="region">남미</span><span>The Globe and Mail · 2026-12-03</span></div>
+          <a class="ttl" href="https://www.theglobeandmail.com/investing/markets/markets-news/Tipranks/9110481/gold-mountain-reports-high-grade-tungsten-results-at-logradouro/" target="_blank" rel="noopener">골드 마운틴, 로그라도루 광산서 고품위 텅스텐 탐사 결과 발표</a>
+          <p class="sum">골드 마운틴이 로그라도루 프로젝트에서 고품위 텅스텐 탐사 성과를 발표하며 자산 가치 입증에 나섰다. 향후 신규 1차 텅스텐 광산 개발 가능성을 높여주는 탐사 실적이다.</p>
+        </article>
+        <article class="card glass compact">
+          <div class="meta"><span class="region">베트남</span><span>Vietnam.vn · 2026-11-30</span></div>
+          <a class="ttl" href="https://www.vietnam.vn/ko/nha-may-tinh-luyen-vonfram-masan-va-san-pham-vat-lieu-vonfram-cong-nghe-cao" target="_blank" rel="noopener">마산 텅스텐 정제소 및 첨단 텅스텐 소재 제품, 증권산업 전시회서 주목</a>
+          <p class="sum">마산하이테크머티리얼즈가 베트남 증권산업 전시회에 참가해 주력 텅스텐 정제 제품과 첨단 소재를 선보이고 투자자 및 고위 인사들과 소통했다. 회사의 성장 전망과 글로벌 파트너십 네트워크를 알리는 홍보 성격의 내용이다.</p>
+        </article></div>
+            </details>
+        <h3 class="grp-h">기술 및 공정<em>2</em></h3>
         
         <article class="card glass">
           <div class="meta"><span class="region">한국</span><span>쿠키뉴스 · 2026-11-30</span></div>
           <a class="ttl" href="https://www.kukinews.com/article/view/kuk202603170135" target="_blank" rel="noopener">영월 상동광산 32년 만에 재가동…텅스텐 생산 본격화</a>
-          <p class="sum">알몬티대한뉴런의 영월 상동광산이 32년 만에 재가동에 돌입하며 국내 텅스텐 원광 생산이 본격화되었다. 이는 서방의 공급망 다변화 기조 속에서 국내 1차 원료 자급률 제고와 스크랩 리사이클링 원료 시장 간의 경쟁 구도에 직접적인 영향을 미칠 전망이다.</p>
+          <p class="sum">국내 영월 상동광산이 32년 만에 재가동에 돌입하며 본격적인 텅스텐 정광 생산을 시작했다. 국내 유일의 대규모 텅스텐 광산 가동은 향후 국내 1차 원료 수급 안정화와 리사이클링 원료와의 경쟁 구도에 변화를 줄 전망이다.</p>
         </article>
         <article class="card glass">
-          <div class="meta"><span class="region">미국</span><span>Crux Investor · 2026-12-02</span></div>
-          <a class="ttl" href="https://www.cruxinvestor.com/posts/eq-resources-debt-free-doubling-crushing-capacity-eyes-nevada-apt-processing-restart" target="_blank" rel="noopener">EQ Resources Debt-Free, Doubling Crushing Capacity &amp; Eyes Nevada APT Processing Restart</a>
-          <p class="sum">EQ 리소시스(EQ Resources)는 2025년 6월 A$100백만이었던 순운전자본 적자를 2026년 11월 기준 A$150백만 흑자로 전환하고 모든 부채를 상환했다고 밝혔다. 동사는 9월 분기 기록적인 영업현금흐름 A$75.6백만을 달성했으며, 미국 네바다주 APT 가공 플랜트 재가동에 참여하기 위한 구속력 있는 프레임워크 계약을 체결했다.</p>
-        </article>
-        <h3 class="grp-h">투자 및 M&amp;A<em>1</em></h3>
-        
-        <article class="card glass">
-          <div class="meta"><span class="region">미국</span><span>Investing News Network · 2026-12-03</span></div>
-          <a class="ttl" href="https://investingnews.com/pinnacle-completes-acquisition-of-apt-tungsten/" target="_blank" rel="noopener">Pinnacle completes acquisition of APT Tungsten</a>
-          <p class="sum">피나클 미네랄스(Pinnacle Minerals)는 미국 유타주 내 5개의 초기 단계 텅스텐 탐사 프로젝트를 보유한 APT 텅스텐 지분 100% 인수를 완료했다고 발표했다. 이와 함께 A$1.3백만 규모의 유상증자를 마무리하고 미국 블M(BLM)에 히어로(Hero) 프로젝트 시추를 위한 허가 신청을 추진 중이다.</p>
+          <div class="meta"><span class="region">호주</span><span>Foro3D · 2026-11-30</span></div>
+          <a class="ttl" href="https://foro3d.com/en/2026/noviembre/laserbond-y-swinburne-buscan-alternativas-al-carburo-de-wolframio.html" target="_blank" rel="noopener">레이저본드·스윈브른 공대, 텅스텐 카바이드 대체재 공동 연구 착수</a>
+          <p class="sum">호주 레이저본드와 애들레이드 대학교, 스윈브른 공과대학교가 첨단 제조 기술인 레이저 클래딩 공정에서 탄화텅스텐(WC)을 대체할 소재 연구에 착수했다. 첨단제조 협동연구센터로부터 15만 호주달러의 지원금을 받아 진행되는 이번 연구는 원가 절감과 원료 공급사 의존도 축소를 목표로 한다.</p><p class="also">같은 소식: <a href="https://news.google.com/rss/articles/CBMilgFBVV95cUxOeXNaSFZkbGJqTk82ZTF2SFJRMUxobU4zMUY3M0hPcTIwd3B5dnpZTHh3Q0k0Vm43RGxJOFN3NV9iOFJKNWJqWVcwc1NHZEI1ZVNvQXBzRFd1ZmZFZC04UHUwLUNuRkhra1JrS01xZnVEX3JxazZMLW53ekpRc0pPcWZNWU1nZTRXVExieC1lcjVDNHF4OHfSAZsBQVVfeXFMTnlRaFF2Qko0cXNjSG9MNzlNY0luOG9Ld2xhc3FwY3NFZFY3YWFMYjIwWmRfUDlnbVFyMW91Z04tRTdwVHAxLXp4TmoxTUxkMkFFeDdCQVRiMHJRakswMEotLVEzam1JVmlmMkpJbUhldkh2TkhUMWFubk1SRktVWnVqbWV1elhERDZEdlBUdXp1WUZmQ0h2b05WNTA?oc=5" target="_blank" rel="noopener">VoxelMatters</a></p>
         </article>
   </section>
 
@@ -647,14 +722,18 @@ function dlCsv() {
     <h2 class="sec-h bare">오늘의 산업 흐름</h2>
     
         <div class="trend panel">
-          <h3>서방 광산 및 가공 플랜트 재가동 가속화</h3>
-          <p>알몬티의 영월 상동광산 재가동에 이어 EQ 리소시스와 피나클 미네랄스가 각각 미국 네바다주 APT 플랜트 재가동 참여와 유타주 탐사권 인수를 완료하며 서방 텅스텐 공급망 확충이 빠르게 진행되고 있다. 이들은 부채 상환 완료와 대규모 자금 조달을 바탕으로 설비 증설 및 시추 허가 절차를 동시에 밟고 있다.</p>
+          <h3>글로벌 텅스텐 공급 긴장과 로테르담 APT 가격 상승</h3>
+          <p>유럽 로테르담 시장의 산화텅스텐(APT) 가격이 타이트한 공급 상황과 높은 체결가에 힘입어 톤당 2,800~3,000달러 수준으로 상승했다. 한편 알몬티 인더스트리즈는 텅스텐 가격 상승에 힘입어 3분기 매출이 전년 동기 대비 382% 급증한 4,190만 캐나다달러를 기록했다고 발표했다.</p>
+        </div>
+        <div class="trend panel">
+          <h3>서방 지역의 텅스텐 공급망 자립화 및 리사이클링 투자 확대</h3>
+          <p>미국의 텅스텐 리사이클링 전문 기업 텅코가 칼드웰 카운티에 3,300만 달러를 투자해 새로운 텅스텐 리사이클링 시설을 구축할 계획이며, 거니스톤과 가디언은 미국 방위산업 공급망을 공동으로 공략하기 위한 파트너십을 체결했다. 이와 동시에 국내 영월 상동광산이 32년 만에 재가동에 돌입하며 본격적인 생산을 시작했다.</p>
         </div>
   </section>
 
   <section class="sec" id="insights">
     <h2 class="sec-h bare">리사이클링 사업자 관점 시사점</h2>
-    <div class="insights panel"><ul><li>시세 종합 관점에서 12월 2일 고시 기준 중국 내수 산화텅스텐(WO3)은 88,464.98 USD/t, 로테르담 암모늄파라텅스테이트(APT) CIF는 2,800.00 USD/mtu를 기록했으며 중국-서방 가격 배수는 3.33배로 유지되고 있다. 잠정 전제(회수율 95%, 마진 5%)에 기반한 목표 원가 상한은 중국 내수 연삭 슬러지가 $14.57/kg-WO3, 서방 폐 인서트가 $197.43/kg-WO3 수준이며, 전일 대비 가격 변동이 제한적인 가운데 수출통제로 인해 중국 원료를 서방에 판매하는 차익거래는 원천 차단되어 있다.</li><li>영월 상동광산의 본격적인 국내 생산 재개는 향후 신규 1차 원료의 국내 공급량을 늘려, 초경 리사이클링 업체의 초기 원료 확보 경쟁 구도에 적잖은 영향을 미칠 것으로 분석된다.</li><li>EQ 리소시스가 부채 전액 상환 및 A$150백만의 긍정적 운전자본을 바탕으로 크러싱 용량 배가 및 네바다주 APT 가공 플랜트 재가동에 나선 것은 글로벌 주요 리사이클러 및 광산 기업들이 현금 창출력을 바탕으로 공격적인 설비 확장 단계에 진입했음을 시사한다.</li><li>피나클 미네랄스의 APT 텅스텐 인수 및 미국 내 BLM 인허가 추진 사례는 북미 지역 내에서 텅스텐 자급화를 위한 탐사 및 개발 투자가 실질적인 행정 절차 단계로 진입하고 있음을 보여준다.</li><li>신규 사업자 입장에서 상동광산의 가동과 해외 플레이어들의 공격적인 북미 가공 인프라 확충은 향후 고품질 스크랩 확보 경쟁이 더욱 치열해질 수 있음을 예고하므로, 안정적인 장기 매입처 확보 전략이 필수적이다.</li><li>향후 1~2주간 중국의 수출통제 기조 유지 속에서 로테르담 APT 및 서방 고시 가격의 고가 박스권 등락이 예상되며, 국내 신규 진입자는 환율(USD/CNY 6.66) 변동과 연동된 정밀 원가 산정 체계를 점검해야 한다.</li></ul></div>
+    <div class="insights panel"><ul><li>시세 종합: 오늘의 중국 내수 APT 가격은 74,528.19 USD/t, 로테르담 APT CIF 가격은 2,900.00 USD/mtu로 중국-서방 배수는 3.44배를 기록했다. 중국 원료를 활용한 내수 판매 기준 목표 원가 상한은 연삭 슬러지 $14.60, 폐 인서트 $5.63이며, 서방 시장의 폐 인서트 원가상한은 $207.41로 나타나 지역별 공급망 격차와 이에 따른 진입 거점별 원가 관리가 필수적이다.</li><li>제련·중간재(APT·WO3) 단계: 유럽 로테르담 시장의 APT 가격이 톤당 2,800~3,000달러로 상승하며 글로벌 중간재 시장의 수급 부족을 반영하고 있어, 국내 사업자의 산화텅스텐 최종 판매 가격 책정에 긍정적인 환경을 제공한다.</li><li>광산·정광 단계: 알몬티 인더스트리즈가 3분기 매출 382% 급증을 발표한 데 이어 국내 영월 상동광산이 32년 만에 재가동에 돌입하여 1차 원료 생산을 시작함에 따라, 향후 국내 리사이클링 원료와의 수급 경쟁 구도에 변화가 예상된다.</li><li>수요 산업 및 공급망 단계: 거니스톤과 가디언이 미국 방산 공급망 공략을 위한 파트너십을 체결하고 미쓰비시상사가 우즈베키스탄으로부터 텅스텐 조달을 추진하는 등, 글로벌 수요처들이 중국산 의존도를 낮추고 공급망 다변화를 가속화하고 있다.</li><li>재활용 투자 단계: 미국 텅코가 3,300만 달러를 투자해 리사이클링 시설 부지를 선정했고 베트남 마산하이테크머티리얼즈(MSR)가 가치사슬을 확장하고 있어, 신규 진입자는 글로벌 리사이클러들의 설비 확장 속도에 발맞춘 원료 확보 경쟁력 확보가 시급하다.</li><li>신규 진입 관점: 미쓰비시상사의 우즈베키스탄 조달 및 텅코의 미국 리사이클링 부지 선정 등 글로벌 단위의 공급망 재편이 활발하므로, 국내 신규 사업자는 초기 거점 선정 시 인허가 규제와 초경 스크랩 확보 경쟁을 면밀히 분석해야 한다.</li><li>단기 모멘텀: 유럽 로테르담 APT의 고가 거래 지속과 영국 텅스텐웨스트의 광산 가동 확대 논의 등 공급 측면의 변동성이 이어질 것으로 보여 향후 1~2주간 스크랩 매입가 및 중간재 시세의 추이를 면밀히 주시해야 한다.</li></ul></div>
   </section>
 
   <footer class="foot">
