@@ -3295,7 +3295,7 @@ def _normalize_brief(data) -> dict:
 
 
 LAST_RUN_JSON   = "docs/data/last_run.json"   # 직전 성공 실행 시각 (커밋됨)
-BACKUP_GAP      = timedelta(hours=22)
+BACKUP_GAP      = timedelta(hours=25)   # 외부 크론이 성공했으면 다음 날까지 최대 24시간이라 그보다 길 때만 백업 실행
 RUN_STARTED_UTC = datetime.utcnow()
 
 # 테스트 모드 (Actions 'Run workflow'에서 test 체크)
