@@ -2405,13 +2405,13 @@ _WEB_CSS = """
   .ttl{font-size:16.5px;font-weight:700;line-height:1.45;letter-spacing:-.02em;color:var(--ink)}
   .card.compact .ttl{font-size:15.5px}
   .ttl:hover{color:var(--accent)}
-  .sum{margin:9px 0 0;font-size:14.5px;line-height:1.72;color:var(--ink-2);max-width:68ch}
+  .sum{margin:9px 0 0;font-size:14.5px;line-height:1.72;color:var(--ink-2)}
   .empty{color:var(--ink-3);font-size:14px}
 
   /* ---- 흐름 · 시사점 ---- */
   .trend{padding:22px 24px;margin-bottom:12px}
   .trend h3{margin:0 0 8px;font-size:16.5px;font-weight:700;line-height:1.45;letter-spacing:-.02em}
-  .trend p{margin:0;font-size:14.5px;line-height:1.75;color:var(--ink-2);max-width:68ch}
+  .trend p{margin:0;font-size:14.5px;line-height:1.75;color:var(--ink-2)}
   .insights{padding:10px 26px;background:linear-gradient(180deg,var(--accent-soft),transparent 140%),var(--glass-strong)}
   .insights ul{margin:0;padding:0;list-style:none}
   .insights li{position:relative;padding:16px 0 16px 22px;font-size:15px;line-height:1.75;
