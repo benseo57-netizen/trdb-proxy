@@ -1,51 +1,328 @@
 <!DOCTYPE html><html lang="ko"><head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow"><title>TRDB 아카이브</title>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="color-scheme" content="light dark"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<title>TRDB 아카이브</title>
 <style>
-  body { margin:0;background:#f8fafc;font-family:'Apple SD Gothic Neo',
-         'Malgun Gothic',Arial,sans-serif;color:#0f2744; }
-  .wrap { max-width:520px;margin:0 auto;padding:10px 16px 60px; }
-  .card { background:#fff;border:1px solid #e2e8f0;border-radius:10px;
-          padding:18px 20px 22px;margin-top:18px; }
-  .nav { display:flex;align-items:center;justify-content:space-between;margin-bottom:14px; }
-  .nav button { width:32px;height:32px;border:1px solid #e2e8f0;background:#fff;
-                border-radius:8px;font-size:15px;color:#334155;cursor:pointer;line-height:1; }
-  .nav button:disabled { color:#e2e8f0;cursor:default; }
-  .nav b { font-size:15px; }
-  .wd, #cal { display:grid;grid-template-columns:repeat(7,1fr);gap:5px; }
-  .wd span { text-align:center;font-size:11px;color:#94a3b8;font-weight:700;padding-bottom:6px; }
-  #cal a, #cal span { display:flex;align-items:center;justify-content:center;
-                      height:38px;border-radius:8px;font-size:14px; }
-  #cal a.on { background:#b45309;color:#fff;font-weight:700;text-decoration:none; }
-  #cal a.on:hover { background:#92400e; }
-  #cal span.off { color:#cbd5e1; }
-  details summary { cursor:pointer;font-size:13px;color:#2563eb;font-weight:600;padding:6px 0; }
+  :root{
+    --font:'Pretendard Variable',Pretendard,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;
+    --ink:#0e1b2e; --ink-2:#3d4c61; --ink-3:#6b7a8f;
+    --bg:#e9eff6;
+    --glass:rgba(255,255,255,.28); --glass-strong:rgba(255,255,255,.50);
+    --edge:rgba(255,255,255,.85); --line:rgba(15,39,68,.08);
+    --shadow:0 1px 0 rgba(255,255,255,.95) inset,0 -1px 0 rgba(255,255,255,.4) inset,0 0 0 1px rgba(255,255,255,.22) inset,0 0 28px rgba(255,255,255,.28) inset,0 18px 44px -16px rgba(16,42,84,.34);
+    --sheen:rgba(255,255,255,.55);
+    --accent:#1f5fe0; --accent-ink:#fff; --accent-soft:rgba(31,95,224,.11);
+    --up:#cf322a; --up-soft:rgba(207,50,42,.11);
+    --down:#2260d8; --down-soft:rgba(34,96,216,.11);
+    --ok:#0c7a5c; --ok-soft:rgba(12,122,92,.12);
+    --warn:#9a5a00; --warn-soft:rgba(217,150,20,.17);
+    --chip-bg:rgba(110,125,150,.10); --sticky:rgba(255,255,255,.02);
+    --field-a:rgba(40,110,255,.72); --field-b:rgba(30,208,184,.62); --field-c:rgba(255,160,100,.58); --field-d:rgba(120,170,255,.55);
+    --r-lg:22px; --r-md:16px;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --ink:#e8eef7; --ink-2:#b4c1d3; --ink-3:#8494a9;
+      --bg:#070d18;
+      --glass:rgba(255,255,255,.08); --glass-strong:rgba(20,30,50,.50);
+      --edge:rgba(255,255,255,.22); --line:rgba(255,255,255,.08);
+      --shadow:0 1px 0 rgba(255,255,255,.22) inset,0 0 0 1px rgba(255,255,255,.05) inset,0 0 28px rgba(255,255,255,.05) inset,0 20px 50px -18px rgba(0,0,0,.75);
+      --sheen:rgba(255,255,255,.14);
+      --accent:#6ea0ff; --accent-ink:#071226; --accent-soft:rgba(110,160,255,.17);
+      --up:#ff8279; --up-soft:rgba(255,130,121,.16);
+      --down:#80b2ff; --down-soft:rgba(128,178,255,.16);
+      --ok:#4fd1a5; --ok-soft:rgba(79,209,165,.15);
+      --warn:#f0b34a; --warn-soft:rgba(240,179,74,.16);
+      --chip-bg:rgba(255,255,255,.06); --sticky:rgba(255,255,255,.02);
+      --field-a:rgba(50,100,255,.62); --field-b:rgba(20,190,170,.46); --field-c:rgba(230,120,70,.36); --field-d:rgba(70,120,255,.40);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+  body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);
+       font-family:var(--font);font-size:15px;line-height:1.6;letter-spacing:-.01em;
+       -webkit-font-smoothing:antialiased;overflow-x:hidden;
+       word-break:keep-all;overflow-wrap:break-word;text-wrap:pretty}
+  body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+       background:radial-gradient(30vmax 30vmax at 10% 14%,var(--field-a),transparent 68%),
+                  radial-gradient(28vmax 28vmax at 90% 34%,var(--field-b),transparent 68%),
+                  radial-gradient(30vmax 30vmax at 22% 88%,var(--field-c),transparent 68%),
+                  radial-gradient(24vmax 24vmax at 74% 82%,var(--field-d),transparent 68%)}
+  a{color:inherit;text-decoration:none}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:8px}
+  .wrap{max-width:880px;margin:0 auto;padding:0 20px 72px}
+  .wrap.narrow{max-width:560px}
+
+  /* ---- 유리 표면 ---- */
+  .glass{position:relative;background:var(--glass);
+         -webkit-backdrop-filter:blur(34px) saturate(220%) brightness(1.06);backdrop-filter:blur(34px) saturate(220%) brightness(1.06);
+         border:1px solid var(--edge);box-shadow:var(--shadow)}
+  .glass::before,.panel::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
+         background:linear-gradient(152deg,var(--sheen),transparent 34%,transparent 70%,var(--sheen))}
+  .panel{position:relative;background:var(--glass-strong);
+         -webkit-backdrop-filter:blur(28px) saturate(200%) brightness(1.05);backdrop-filter:blur(28px) saturate(200%) brightness(1.05);
+         border:1px solid var(--edge);box-shadow:var(--shadow);border-radius:var(--r-lg)}
+  @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+    .glass{background:var(--glass-strong)}
+  }
+  @media (prefers-reduced-transparency:reduce){
+    .glass,.panel{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--glass-strong)}
+    .glass::before,.panel::before{display:none}
+  }
+
+  /* ---- 상단 바 ---- */
+  .top{position:sticky;top:12px;z-index:20;max-width:880px;width:calc(100% - 24px);
+       margin:12px auto 0;display:flex;align-items:center;gap:10px;
+       padding:7px 8px 7px 20px;border-radius:999px}
+  .brand{font-weight:800;font-size:15px;letter-spacing:.03em;flex:none}
+  .jump{display:flex;flex:1;min-width:0;justify-content:flex-end;gap:2px;
+        overflow-x:auto;scrollbar-width:none}
+  .jump::-webkit-scrollbar{display:none}
+  .jump a,.arch{padding:8px 14px;border-radius:999px;font-size:13px;font-weight:650;
+        color:var(--ink-2);white-space:nowrap;transition:background .2s,color .2s}
+  .jump a:hover{background:var(--accent-soft);color:var(--accent)}
+  .arch{flex:none;background:var(--accent);color:var(--accent-ink)}
+  .arch:hover{filter:brightness(1.1)}
+
+  /* ---- 머리말 ---- */
+  .hero{max-width:880px;margin:0 auto;padding:52px 20px 4px}
+  .hero h1{margin:0;font-size:clamp(34px,7.4vw,60px);line-height:1.04;
+           font-weight:800;letter-spacing:-.045em}
+  .hero .date{margin:16px 0 0;color:var(--ink-3);font-size:14px;font-weight:500}
+  .wx{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+  .chip{display:inline-flex;align-items:baseline;gap:8px;padding:8px 15px;
+        border-radius:999px;font-size:13px;color:var(--ink-2)}
+  .chip b{color:var(--ink);font-weight:700}
+  .chip i{font-style:normal;color:var(--ink-3)}
+  .chip .t{font-weight:650;color:var(--ink);font-variant-numeric:tabular-nums}
+
+  /* ---- 섹션 ---- */
+  .sec{margin:60px 0 0;scroll-margin-top:84px}
+  .sec-h{margin:0;font-size:24px;font-weight:750;letter-spacing:-.03em;line-height:1.25}
+  .sec-h.bare{margin-bottom:18px}
+  .sec-s{margin:6px 0 18px;color:var(--ink-3);font-size:13px;line-height:1.55}
+  .sub-h{margin:34px 0 2px;font-size:17px;font-weight:700;letter-spacing:-.02em}
+  .row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;
+       flex-wrap:wrap;margin-bottom:14px}
+  .btn{font:inherit;font-size:13px;font-weight:650;padding:9px 18px;border-radius:999px;
+       color:var(--ink);cursor:pointer;transition:transform .15s,background .2s}
+  .btn:hover{background:var(--glass-strong)}
+  .btn:active{transform:scale(.97)}
+
+  .pill{display:inline-flex;align-items:center;padding:6px 13px;border-radius:999px;
+        font-size:12.5px;font-weight:700;margin:0 6px 6px 0;line-height:1.35}
+  .pill.up{background:var(--up-soft);color:var(--up)}
+  .pill.down{background:var(--down-soft);color:var(--down)}
+  .pill.ok{background:var(--ok-soft);color:var(--ok)}
+  .pill.flat{background:var(--chip-bg);color:var(--ink-2)}
+
+  /* ---- 시세표 ---- */
+  .tbl{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  table.px{width:100%;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
+  table.px.wide{min-width:560px}
+  table.px th{padding:13px 18px;font-size:12px;font-weight:650;color:var(--ink-3);
+              text-align:left;white-space:nowrap;vertical-align:bottom}
+  table.px td{padding:14px 18px;border-top:1px solid var(--line);vertical-align:middle}
+  table.px .r{text-align:right}
+  table.px th.r{text-align:right}
+  table.px tr.grp td{background:var(--chip-bg);color:var(--ink-3);font-size:12px;
+                     font-weight:700;padding:9px 18px}
+  .nm{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-weight:650;font-size:14px}
+  .sub{margin-top:2px;font-size:12px;color:var(--ink-3);font-weight:400}
+  .num{font-size:15px;font-weight:700}
+  .tag{font-size:10.5px;font-weight:650;padding:2px 8px;border-radius:999px;
+       background:var(--accent-soft);color:var(--accent);white-space:nowrap}
+  .tag.stale{background:var(--warn-soft);color:var(--warn)}
+  .tag.fail{background:var(--up-soft);color:var(--up)}
+  .chg{font-size:13.5px;font-weight:700;white-space:nowrap}
+  .chg.up{color:var(--up)} .chg.down{color:var(--down)} .chg.flat{color:var(--ink-3)}
+  .good{color:var(--ok)} .bad{color:var(--up)}
+  .note{margin:10px 4px 0;font-size:11.5px;color:var(--ink-3);line-height:1.7;max-width:78ch}
+  .note b{color:var(--ink-2)}
+  .stack{margin-top:16px}
+  .mx-title{padding:14px 18px 4px;font-size:14px;font-weight:700}
+  .mx-title span{display:block;margin-top:2px;font-size:12px;color:var(--ink-3);font-weight:400}
+  .kv td{padding:15px 18px}
+  .kv .big{font-size:22px;font-weight:750;letter-spacing:-.03em;text-align:right;white-space:nowrap}
+
+  /* ---- 접기 ---- */
+  details summary{list-style:none;cursor:pointer}
+  details summary::-webkit-details-marker{display:none}
+  .more{display:inline-flex;align-items:center;gap:8px;padding:9px 18px;margin-top:2px;
+        border-radius:999px;font-size:13px;font-weight:650;color:var(--accent);
+        transition:background .2s}
+  .more:hover{background:var(--accent-soft)}
+  .more::after{content:"";width:7px;height:7px;border-right:2px solid currentColor;
+        border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-2px);
+        transition:transform .25s}
+  details[open]>.more::after{transform:rotate(-135deg) translate(-2px,0)}
+  details[open]>.more{color:var(--ink-3)}
+  .fold{margin-top:12px}
+
+  /* ---- 차트 ---- */
+  .chart{padding:20px 22px 14px;margin-bottom:14px}
+  .chart h3{margin:0;font-size:15px;font-weight:700;letter-spacing:-.02em}
+  .chart .sec-s{margin:3px 0 12px;font-size:12px}
+  .cv{position:relative;height:240px}
+
+
+  /* ---- 그래프 가로 배치: 넓은 화면은 3열(본문보다 넓게), 좁은 화면은 1열 ---- */
+  .charts{display:grid;grid-template-columns:1fr;gap:14px}
+  .charts>*{min-width:0}
+  .charts .chart{margin-bottom:0}
+  @media (min-width:900px){
+    .charts{grid-template-columns:repeat(3,minmax(0,1fr));
+            width:min(1240px,calc(100vw - 48px));
+            margin-left:calc(50% - min(620px,50vw - 24px))}
+    .charts .chart{padding:18px 18px 12px}
+    .charts .cv{height:260px}
+  }
+
+  /* ---- 기사 ---- */
+  .grp-h{display:flex;align-items:center;gap:10px;margin:36px 0 14px;
+         font-size:17px;font-weight:700;letter-spacing:-.02em}
+  .grp-h:first-of-type{margin-top:4px}
+  .grp-h em{font-style:normal;font-size:12px;font-weight:650;color:var(--ink-3);
+            background:var(--chip-bg);padding:2px 10px;border-radius:999px}
+  .card{display:block;padding:20px 22px;margin-bottom:12px;border-radius:var(--r-lg);
+        transition:transform .2s,background .2s}
+  .card:hover{transform:translateY(-2px);background:var(--glass-strong)}
+  .card.compact{padding:17px 20px}
+  .meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:9px;
+        font-size:12px;color:var(--ink-3)}
+  .region{padding:2px 10px;border-radius:999px;background:var(--accent-soft);
+          color:var(--accent);font-weight:700}
+  .ttl{font-size:16.5px;font-weight:700;line-height:1.45;letter-spacing:-.02em;color:var(--ink)}
+  .card.compact .ttl{font-size:15.5px}
+  .ttl:hover{color:var(--accent)}
+  .sum{margin:9px 0 0;font-size:14.5px;line-height:1.72;color:var(--ink-2)}
+  .also{margin:6px 0 0;font-size:12.5px;color:var(--ink-3)}
+  .also a{color:var(--ink-3);text-decoration:underline}
+  .region.rep{background:rgba(28,25,23,.07);color:var(--ink-3);margin-right:6px}
+  .empty{color:var(--ink-3);font-size:14px}
+
+  /* ---- 흐름 · 시사점 ---- */
+  .trend{padding:22px 24px;margin-bottom:12px}
+  .trend h3{margin:0 0 8px;font-size:16.5px;font-weight:700;line-height:1.45;letter-spacing:-.02em}
+  .trend p{margin:0;font-size:14.5px;line-height:1.75;color:var(--ink-2)}
+  .insights{padding:10px 26px;background:linear-gradient(180deg,var(--accent-soft),transparent 140%),var(--glass-strong)}
+  .insights ul{margin:0;padding:0;list-style:none}
+  .insights li{position:relative;padding:16px 0 16px 22px;font-size:15px;line-height:1.75;
+               color:var(--ink)}
+  .insights li+li{border-top:1px solid var(--line)}
+  .insights li::before{content:"";position:absolute;left:2px;top:27px;width:7px;height:7px;
+               border-radius:50%;background:var(--accent)}
+  .foot{margin-top:64px;font-size:12px;color:var(--ink-3);line-height:1.75}
+
+  @media (max-width:600px){
+    .wrap{padding:0 16px 56px}
+    .hero{padding:38px 16px 0}
+    .top{padding-left:16px}
+    .jump a{padding:8px 10px}
+    .chip{padding:7px 12px;font-size:12.5px}
+    .sec{margin-top:48px}
+    .sec-h{font-size:21px}
+    .card,.trend{padding:17px 18px}
+    .chart{padding:16px 16px 10px}
+    .cv{height:210px}
+    .insights{padding:6px 18px}
+    /* 좁은 화면: 표가 화면 폭 안에 들어가게 (좌우 스크롤 없음).
+       글자 크기는 PC와 같게 두고, 행 배치를 바꾼다:
+       품목명 줄(전체 폭) 아래에 숫자 칸들을 나란히 놓는다. */
+    .tbl{overflow-x:visible}
+    table.px.wide{min-width:0}
+    table.px.wide thead tr,table.px.wide tbody tr{display:grid;grid-template-columns:repeat(var(--nc,3),1fr)}
+    table.px.wide.c3 thead tr,table.px.wide.c3 tbody tr{--nc:3}
+    table.px.wide.c2 thead tr,table.px.wide.c2 tbody tr{--nc:2}
+    table.px.wide th,table.px.wide td{display:block;padding:10px 12px}
+    table.px.wide th:first-child,table.px.wide td:first-child{grid-column:1/-1}
+    table.px.wide tbody td:first-child{padding-bottom:2px;border-top:1px solid var(--line)}
+    table.px.wide tbody td:not(:first-child){border-top:0;padding-top:4px;padding-bottom:14px}
+    table.px.wide thead th:first-child{padding-bottom:0}
+    table.px.wide tr.grp td{grid-column:1/-1;padding:9px 12px}
+    table.px.wide .sub{overflow-wrap:anywhere}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *{transition:none !important}
+  }
+
+  /* TRDB 테마: 스톤 + 앰버 */
+  :root{
+    --ink:#1e1813; --ink-2:#4b4037; --ink-3:#7b6e62;
+    --bg:#efe9e1;
+    --edge:rgba(255,255,255,.8); --line:rgba(60,40,20,.09);
+    --shadow:0 1px 0 rgba(255,255,255,.95) inset,0 -1px 0 rgba(255,255,255,.4) inset,0 0 0 1px rgba(255,255,255,.22) inset,0 0 28px rgba(255,255,255,.28) inset,0 18px 44px -16px rgba(90,52,16,.36);
+    --accent:#b0500a; --accent-ink:#fff; --accent-soft:rgba(176,80,10,.11);
+    --warn:#8f5200; --sticky:rgba(255,255,255,.02);
+    --field-a:rgba(255,150,10,.72); --field-b:rgba(230,90,70,.52); --field-c:rgba(150,190,90,.50); --field-d:rgba(255,200,90,.55);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --ink:#f3ece4; --ink-2:#c9bbad; --ink-3:#978a7d;
+      --bg:#110d09;
+      --edge:rgba(255,255,255,.13); --line:rgba(255,255,255,.08);
+      --glass-strong:rgba(40,30,22,.52);
+      --accent:#f5a524; --accent-ink:#1c1206; --accent-soft:rgba(245,165,36,.17);
+      --sticky:rgba(255,255,255,.02);
+      --field-a:rgba(240,140,20,.55); --field-b:rgba(200,80,60,.40); --field-c:rgba(130,150,60,.30); --field-d:rgba(240,170,60,.36);
+    }
+  }
+
+  .top.slim,.hero.slim{max-width:560px}
+  .hero.slim{padding-top:40px}
+  .hero.slim h1{font-size:clamp(30px,6vw,44px)}
+  .cal-card{padding:22px;border-radius:var(--r-lg);margin-top:26px}
+  .cal-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+  .cal-nav b{font-size:17px;font-weight:700;letter-spacing:-.02em}
+  .cal-nav button{width:38px;height:38px;border-radius:50%;border:1px solid var(--edge);
+        background:var(--glass-strong);color:var(--ink);font-size:19px;line-height:1;
+        cursor:pointer;transition:transform .15s}
+  .cal-nav button:active{transform:scale(.94)}
+  .cal-nav button:disabled{opacity:.3;cursor:default}
+  .wd,#cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+  .wd span{text-align:center;font-size:12px;color:var(--ink-3);font-weight:650;padding-bottom:6px}
+  #cal a,#cal span{display:flex;align-items:center;justify-content:center;height:42px;
+        border-radius:12px;font-size:14px;font-variant-numeric:tabular-nums}
+  #cal a.on{background:var(--accent);color:var(--accent-ink);font-weight:700;
+        transition:transform .15s,filter .2s}
+  #cal a.on:hover{transform:translateY(-1px);filter:brightness(1.1)}
+  #cal span.off{color:var(--ink-3);opacity:.4}
+  .all{margin-top:22px}
+  .dates{margin-top:12px}
+  .dates a{display:inline-block;padding:7px 13px;margin:0 6px 7px 0;border-radius:999px;
+        font-size:12.5px;font-weight:600;color:var(--ink-2);font-variant-numeric:tabular-nums}
+  .dates a:hover{color:var(--accent)}
+  .back{display:inline-block;margin-top:22px;font-size:13px;font-weight:650;color:var(--accent)}
 </style></head><body>
-<div style="background:#1c1917;color:#fff;padding:24px 0;">
-  <div style="max-width:520px;margin:0 auto;padding:0 16px;">
-    <div style="font-size:18px;font-weight:700;">TRDB 아카이브</div>
-    <div style="color:#a8a29e;font-size:12px;margin-top:5px;">총 70건</div>
-  </div></div>
-<div class="wrap">
-  <a href="../index.html" style="display:inline-block;margin:18px 0 2px;
-     font-size:13px;color:#b45309;text-decoration:none;">← 오늘 브리핑</a>
+<header class="top slim glass">
+  <a class="brand" href="../index.html">TRDB</a>
+  <nav class="jump"></nav>
+  <a class="arch" href="../index.html">오늘 브리핑</a>
+</header>
+<div class="hero slim">
+  <h1>TRDB<br>아카이브</h1>
+  <p class="date">총 71건</p>
+</div>
+<main class="wrap narrow">
   
-  <div class="card">
-    <div class="nav">
-      <button id="prev" onclick="move(-1)">&lsaquo;</button>
+  <div class="cal-card glass">
+    <div class="cal-nav">
+      <button id="prev" onclick="move(-1)" aria-label="이전 달">&lsaquo;</button>
       <b id="label"></b>
-      <button id="next" onclick="move(1)">&rsaquo;</button>
+      <button id="next" onclick="move(1)" aria-label="다음 달">&rsaquo;</button>
     </div>
     <div class="wd"><span>일</span><span>월</span><span>화</span><span>수</span>
       <span>목</span><span>금</span><span>토</span></div>
     <div id="cal"></div>
   </div>
-  <details style="margin-top:16px;">
-    <summary>전체 목록 (70건)</summary>
-    <div style="margin-top:8px;"><a href="2026-12-03.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-12-03</a><a href="2026-12-02.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-12-02</a><a href="2026-11-30.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-11-30</a><a href="2026-11-29.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-11-29</a><a href="2026-11-28.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-11-28</a><a href="2026-11-27.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-11-27</a><a href="2026-11-26.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-11-26</a><a href="2026-11-25.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-11-25</a><a href="2026-11-24.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-11-24</a><a href="2026-11-23.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-11-23</a><a href="2026-11-22.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-11-22</a><a href="2026-11-21.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-11-21</a><a href="2026-11-20.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-11-20</a><a href="2026-11-18.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-11-18</a><a href="2026-11-17.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-11-17</a><a href="2026-11-16.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-11-16</a><a href="2026-11-15.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-11-15</a><a href="2026-11-14.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-11-14</a><a href="2026-11-13.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-11-13</a><a href="2026-11-12.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-11-12</a><a href="2026-11-11.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-11-11</a><a href="2026-11-10.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-11-10</a><a href="2026-11-09.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-11-09</a><a href="2026-11-08.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-11-08</a><a href="2026-11-07.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-11-07</a><a href="2026-11-05.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-11-05</a><a href="2026-11-04.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-11-04</a><a href="2026-11-03.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-11-03</a><a href="2026-11-02.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-11-02</a><a href="2026-11-01.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-11-01</a><a href="2026-10-31.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-10-31</a><a href="2026-10-30.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-10-30</a><a href="2026-10-29.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-10-29</a><a href="2026-10-28.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-10-28</a><a href="2026-10-27.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-10-27</a><a href="2026-10-26.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-10-26</a><a href="2026-10-25.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-10-25</a><a href="2026-10-24.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-10-24</a><a href="2026-10-23.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-10-23</a><a href="2026-10-22.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-10-22</a><a href="2026-10-21.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-10-21</a><a href="2026-10-20.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-10-20</a><a href="2026-10-19.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-10-19</a><a href="2026-10-18.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-10-18</a><a href="2026-10-17.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-10-17</a><a href="2026-10-16.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-10-16</a><a href="2026-10-15.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-10-15</a><a href="2026-10-14.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-10-14</a><a href="2026-10-13.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-10-13</a><a href="2026-10-12.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-10-12</a><a href="2026-10-11.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-10-11</a><a href="2026-10-10.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-10-10</a><a href="2026-10-09.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-10-09</a><a href="2026-10-08.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-10-08</a><a href="2026-10-07.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-10-07</a><a href="2026-10-06.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-10-06</a><a href="2026-10-05.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-10-05</a><a href="2026-10-04.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-10-04</a><a href="2026-10-03.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-10-03</a><a href="2026-10-02.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-10-02</a><a href="2026-10-01.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-10-01</a><a href="2026-09-30.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-09-30</a><a href="2026-09-29.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-09-29</a><a href="2026-09-28.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-09-28</a><a href="2026-09-27.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-09-27</a><a href="2026-09-26.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-09-26</a><a href="2026-09-25.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-09-25</a><a href="2026-09-24.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-09-24</a><a href="2026-09-23.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-09-23</a><a href="2026-09-22.html" style="display:inline-block;padding:6px 10px;margin:0 5px 5px 0;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#0f2744;text-decoration:none;">2026-09-22</a></div>
+  <details class="all">
+    <summary class="more">전체 목록 71건</summary>
+    <div class="dates"><a class="glass" href="2026-12-04.html">2026-12-04</a><a class="glass" href="2026-12-03.html">2026-12-03</a><a class="glass" href="2026-12-02.html">2026-12-02</a><a class="glass" href="2026-11-30.html">2026-11-30</a><a class="glass" href="2026-11-29.html">2026-11-29</a><a class="glass" href="2026-11-28.html">2026-11-28</a><a class="glass" href="2026-11-27.html">2026-11-27</a><a class="glass" href="2026-11-26.html">2026-11-26</a><a class="glass" href="2026-11-25.html">2026-11-25</a><a class="glass" href="2026-11-24.html">2026-11-24</a><a class="glass" href="2026-11-23.html">2026-11-23</a><a class="glass" href="2026-11-22.html">2026-11-22</a><a class="glass" href="2026-11-21.html">2026-11-21</a><a class="glass" href="2026-11-20.html">2026-11-20</a><a class="glass" href="2026-11-18.html">2026-11-18</a><a class="glass" href="2026-11-17.html">2026-11-17</a><a class="glass" href="2026-11-16.html">2026-11-16</a><a class="glass" href="2026-11-15.html">2026-11-15</a><a class="glass" href="2026-11-14.html">2026-11-14</a><a class="glass" href="2026-11-13.html">2026-11-13</a><a class="glass" href="2026-11-12.html">2026-11-12</a><a class="glass" href="2026-11-11.html">2026-11-11</a><a class="glass" href="2026-11-10.html">2026-11-10</a><a class="glass" href="2026-11-09.html">2026-11-09</a><a class="glass" href="2026-11-08.html">2026-11-08</a><a class="glass" href="2026-11-07.html">2026-11-07</a><a class="glass" href="2026-11-05.html">2026-11-05</a><a class="glass" href="2026-11-04.html">2026-11-04</a><a class="glass" href="2026-11-03.html">2026-11-03</a><a class="glass" href="2026-11-02.html">2026-11-02</a><a class="glass" href="2026-11-01.html">2026-11-01</a><a class="glass" href="2026-10-31.html">2026-10-31</a><a class="glass" href="2026-10-30.html">2026-10-30</a><a class="glass" href="2026-10-29.html">2026-10-29</a><a class="glass" href="2026-10-28.html">2026-10-28</a><a class="glass" href="2026-10-27.html">2026-10-27</a><a class="glass" href="2026-10-26.html">2026-10-26</a><a class="glass" href="2026-10-25.html">2026-10-25</a><a class="glass" href="2026-10-24.html">2026-10-24</a><a class="glass" href="2026-10-23.html">2026-10-23</a><a class="glass" href="2026-10-22.html">2026-10-22</a><a class="glass" href="2026-10-21.html">2026-10-21</a><a class="glass" href="2026-10-20.html">2026-10-20</a><a class="glass" href="2026-10-19.html">2026-10-19</a><a class="glass" href="2026-10-18.html">2026-10-18</a><a class="glass" href="2026-10-17.html">2026-10-17</a><a class="glass" href="2026-10-16.html">2026-10-16</a><a class="glass" href="2026-10-15.html">2026-10-15</a><a class="glass" href="2026-10-14.html">2026-10-14</a><a class="glass" href="2026-10-13.html">2026-10-13</a><a class="glass" href="2026-10-12.html">2026-10-12</a><a class="glass" href="2026-10-11.html">2026-10-11</a><a class="glass" href="2026-10-10.html">2026-10-10</a><a class="glass" href="2026-10-09.html">2026-10-09</a><a class="glass" href="2026-10-08.html">2026-10-08</a><a class="glass" href="2026-10-07.html">2026-10-07</a><a class="glass" href="2026-10-06.html">2026-10-06</a><a class="glass" href="2026-10-05.html">2026-10-05</a><a class="glass" href="2026-10-04.html">2026-10-04</a><a class="glass" href="2026-10-03.html">2026-10-03</a><a class="glass" href="2026-10-02.html">2026-10-02</a><a class="glass" href="2026-10-01.html">2026-10-01</a><a class="glass" href="2026-09-30.html">2026-09-30</a><a class="glass" href="2026-09-29.html">2026-09-29</a><a class="glass" href="2026-09-28.html">2026-09-28</a><a class="glass" href="2026-09-27.html">2026-09-27</a><a class="glass" href="2026-09-26.html">2026-09-26</a><a class="glass" href="2026-09-25.html">2026-09-25</a><a class="glass" href="2026-09-24.html">2026-09-24</a><a class="glass" href="2026-09-23.html">2026-09-23</a><a class="glass" href="2026-09-22.html">2026-09-22</a></div>
   </details>
   <script>
-const DATES = ["2026-12-03", "2026-12-02", "2026-11-30", "2026-11-29", "2026-11-28", "2026-11-27", "2026-11-26", "2026-11-25", "2026-11-24", "2026-11-23", "2026-11-22", "2026-11-21", "2026-11-20", "2026-11-18", "2026-11-17", "2026-11-16", "2026-11-15", "2026-11-14", "2026-11-13", "2026-11-12", "2026-11-11", "2026-11-10", "2026-11-09", "2026-11-08", "2026-11-07", "2026-11-05", "2026-11-04", "2026-11-03", "2026-11-02", "2026-11-01", "2026-10-31", "2026-10-30", "2026-10-29", "2026-10-28", "2026-10-27", "2026-10-26", "2026-10-25", "2026-10-24", "2026-10-23", "2026-10-22", "2026-10-21", "2026-10-20", "2026-10-19", "2026-10-18", "2026-10-17", "2026-10-16", "2026-10-15", "2026-10-14", "2026-10-13", "2026-10-12", "2026-10-11", "2026-10-10", "2026-10-09", "2026-10-08", "2026-10-07", "2026-10-06", "2026-10-05", "2026-10-04", "2026-10-03", "2026-10-02", "2026-10-01", "2026-09-30", "2026-09-29", "2026-09-28", "2026-09-27", "2026-09-26", "2026-09-25", "2026-09-24", "2026-09-23", "2026-09-22"];
+const DATES = ["2026-12-04", "2026-12-03", "2026-12-02", "2026-11-30", "2026-11-29", "2026-11-28", "2026-11-27", "2026-11-26", "2026-11-25", "2026-11-24", "2026-11-23", "2026-11-22", "2026-11-21", "2026-11-20", "2026-11-18", "2026-11-17", "2026-11-16", "2026-11-15", "2026-11-14", "2026-11-13", "2026-11-12", "2026-11-11", "2026-11-10", "2026-11-09", "2026-11-08", "2026-11-07", "2026-11-05", "2026-11-04", "2026-11-03", "2026-11-02", "2026-11-01", "2026-10-31", "2026-10-30", "2026-10-29", "2026-10-28", "2026-10-27", "2026-10-26", "2026-10-25", "2026-10-24", "2026-10-23", "2026-10-22", "2026-10-21", "2026-10-20", "2026-10-19", "2026-10-18", "2026-10-17", "2026-10-16", "2026-10-15", "2026-10-14", "2026-10-13", "2026-10-12", "2026-10-11", "2026-10-10", "2026-10-09", "2026-10-08", "2026-10-07", "2026-10-06", "2026-10-05", "2026-10-04", "2026-10-03", "2026-10-02", "2026-10-01", "2026-09-30", "2026-09-29", "2026-09-28", "2026-09-27", "2026-09-26", "2026-09-25", "2026-09-24", "2026-09-23", "2026-09-22"];
 const SET   = new Set(DATES);
 let cur;
 const pad = n => String(n).padStart(2, '0');
@@ -74,4 +351,4 @@ function move(n) { cur = new Date(cur.getFullYear(), cur.getMonth() + n, 1); ren
   render();
 })();
 </script>
-</div></body></html>
+</main></body></html>
