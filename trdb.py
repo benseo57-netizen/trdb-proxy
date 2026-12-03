@@ -1851,7 +1851,9 @@ TAG_ORDER = ["원재료 및 시황", "공급망 및 파트너십", "투자 및 M
 # 무료 등급 한도(AI Studio Rate Limit 화면, 2026-12-03 확인):
 #   3.8 Flash 5 RPM·250K TPM·20 RPD / 3.5 Flash-Lite 15 RPM·250K TPM·500 RPD
 #   한도는 프로젝트 단위 - BRDB·TRDB가 같이 쓴다(하루 2~4회).
-GEMINI_MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash"]
+# 2026-12-03 결정: 3.8 Flash는 무료 등급에서 503(서버 혼잡)이 잦아(당일 4회 중 3회)
+# 3.5 Flash-Lite를 기본으로 쓴다. 실패 시 3.8 → 2.5 순으로 전환.
+GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash"]
 
 _TAGS = ["원재료 및 시황", "투자 및 M&A", "정책 및 규제",
          "공급망 및 파트너십", "기술 및 공정"]
