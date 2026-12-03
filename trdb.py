@@ -2714,25 +2714,21 @@ _WEB_CSS = """
     .chart{padding:16px 16px 10px}
     .cv{height:210px}
     .insights{padding:6px 18px}
-    /* 좁은 화면: 표가 화면 폭 안에 들어가게 (좌우 스크롤 없음) */
+    /* 좁은 화면: 표가 화면 폭 안에 들어가게 (좌우 스크롤 없음).
+       글자 크기는 PC와 같게 두고, 행 배치를 바꾼다:
+       품목명 줄(전체 폭) 아래에 숫자 칸들을 나란히 놓는다. */
     .tbl{overflow-x:visible}
     table.px.wide{min-width:0}
-    table.px{table-layout:auto}
-    table.px th,table.px td{padding:11px 7px;word-break:keep-all}
-    table.px .sub{overflow-wrap:anywhere}
-    table.px .num,table.px .chg{white-space:nowrap}
-    table.px th:first-child,table.px td:first-child{padding-left:12px}
-    table.px th:last-child,table.px td:last-child{padding-right:12px}
-    table.px th{white-space:normal;font-size:11px}
-    table.px tr.grp td{padding:8px 12px}
-    .nm{font-size:13px;gap:4px}
-    .num{font-size:13.5px}
-    .sub{font-size:11px}
-    .chg{font-size:12.5px}
-    .tag{font-size:9.5px;padding:1px 6px}
-    .kv td{padding:13px 12px}
-    .kv .big{font-size:18px}
-    .mx-title{padding:12px 12px 4px}
+    table.px.wide thead tr,table.px.wide tbody tr{display:grid;grid-template-columns:repeat(var(--nc,3),1fr)}
+    table.px.wide.c3 thead tr,table.px.wide.c3 tbody tr{--nc:3}
+    table.px.wide.c2 thead tr,table.px.wide.c2 tbody tr{--nc:2}
+    table.px.wide th,table.px.wide td{display:block;padding:10px 12px}
+    table.px.wide th:first-child,table.px.wide td:first-child{grid-column:1/-1}
+    table.px.wide tbody td:first-child{padding-bottom:2px;border-top:1px solid var(--line)}
+    table.px.wide tbody td:not(:first-child){border-top:0;padding-top:4px;padding-bottom:14px}
+    table.px.wide thead th:first-child{padding-bottom:0}
+    table.px.wide tr.grp td{grid-column:1/-1;padding:9px 12px}
+    table.px.wide .sub{overflow-wrap:anywhere}
   }
   @media (prefers-reduced-motion:reduce){
     html{scroll-behavior:auto}
@@ -2892,7 +2888,7 @@ def _w_spread_table(spreads: dict) -> str:
     <div class="stack tbl panel">
       <div class="mx-title">목표 원가 상한
         <span>$/kg-WO3 · CAPEX+OPEX 허용 한도</span></div>
-      <table class="px wide">
+      <table class="px wide {'c2' if len(mks) == 2 else 'c3'}">
         <thead><tr><th>원료</th>{heads}</tr></thead>
         <tbody>{body}</tbody>
       </table>
@@ -3076,7 +3072,7 @@ def build_price_web(price_data, usd_cny, hist, data_path="data/prices.json") -> 
     extras_block = f"""
       <details class="stack">
         <summary class="more">나머지 품목 {n_extra}건 보기</summary>
-        <div class="fold tbl panel"><table class="px"><tbody>{ex_rows}</tbody></table></div>
+        <div class="fold tbl panel"><table class="px wide c2"><tbody>{ex_rows}</tbody></table></div>
       </details>""" if ex_rows else ""
 
     recent = (hist or [])[-30:]
@@ -3118,7 +3114,7 @@ def build_price_web(price_data, usd_cny, hist, data_path="data/prices.json") -> 
       <button class="btn glass" onclick="dlCsv()">CSV 받기</button>
     </div>
     <div class="tbl panel">
-      <table class="px wide">
+      <table class="px wide c3">
         <thead><tr>
           <th>품목</th><th class="r">고시가</th><th class="r">W 환산</th><th class="r">등락</th>
         </tr></thead>
