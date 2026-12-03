@@ -1338,7 +1338,10 @@ def append_price_history(price_data: dict, usd_cny: float, spreads: dict) -> lis
 # 실행 간 중복 제거 — 3일 윈도우라 필수
 # ============================================================
 def _link_key(link: str, title: str) -> str:
-    base = re.sub(r"[?#].*$", "", (link or "").strip().lower())
+    # 2026-12: 쿼리를 통째로 지우면 '?idxno=123' 식 한국 매체 기사들이 모두 같은 키가 되어
+    #          서로 다른 기사가 '이미 본 기사'로 빠졌다. 추적용 파라미터만 지운다.
+    base = re.sub(r"#.*$", "", (link or "").strip().lower())
+    base = re.sub(r"[?&](utm_[^=&]+|fbclid|gclid|ref)=[^&]*", "", base).rstrip("?&/")
     if not base:
         base = (title or "").strip().lower()
     return hashlib.sha1(base.encode("utf-8")).hexdigest()[:16]
@@ -1780,7 +1783,7 @@ async def enrich_articles(articles):
 
     smm = sorted([a for a in articles
                   if "SMM" in (a.get("source") or "") and a["score"] >= MIN_SCORE + 4],
-                 key=lambda x: -x["score"])[:4]
+                 key=lambda x: -x["score"])[:8]
     smm_ids = {id(x) for x in smm}
 
     pool = [a for a in articles if id(a) not in smm_ids and a["score"] >= MIN_SCORE]
@@ -1887,16 +1890,16 @@ _GENAI_CLIENT = None
 GEMINI_MODEL_USED = ""
 
 
-def _gemini_cfg(model: str):
+def _gemini_cfg(model: str, schema: dict = None):
     kw = dict(response_mime_type="application/json",
-              response_json_schema=BRIEF_SCHEMA)
+              response_json_schema=schema or BRIEF_SCHEMA)
     if model.startswith("gemini-2."):
         kw["temperature"] = 0.2     # 2.5는 기존 설정 유지
     # Gemini 3 계열은 temperature 기본값(1.0) 유지가 공식 권장
     return genai_types.GenerateContentConfig(**kw)
 
 
-def _gemini_json(prompt: str) -> dict:
+def _gemini_json(prompt: str, schema: dict = None) -> dict:
     global _GENAI_CLIENT, GEMINI_MODEL_USED
     if _GENAI_CLIENT is None:
         _GENAI_CLIENT = genai.Client(api_key=GEMINI_API_KEY)
@@ -1908,7 +1911,7 @@ def _gemini_json(prompt: str) -> dict:
                     print("  30초 대기 후 재시도...")
                     time.sleep(30)
                 resp = _GENAI_CLIENT.models.generate_content(
-                    model=model, contents=prompt, config=_gemini_cfg(model))
+                    model=model, contents=prompt, config=_gemini_cfg(model, schema))
                 text = (resp.text or "").strip()
                 try:
                     data = json.loads(text)
@@ -1930,123 +1933,390 @@ def _gemini_json(prompt: str) -> dict:
     raise Exception(f"Gemini 전 모델 실패: {last_err}")
 
 
-def analyze(articles, price_data=None, usd_cny=7.15):
+def _audit(*args, **kw):
+    """BRDB와 같은 코드를 쓰기 위한 자리. TRDB는 수집 점검 기록을 아직 남기지 않는다."""
+    return
+
+
+def _recent_titles() -> list:
+    """직전 브리프(docs/index.html)에 실린 기사 제목. 같은 사건 재보도 판단용."""
+    try:
+        h = open("docs/index.html", encoding="utf-8").read()
+        return [{"title": html_lib.unescape(t).strip()}
+                for t in re.findall(r'class="ttl"[^>]*>(.*?)</a>', h, re.S)]
+    except Exception:
+        return []
+
+
+# ------------------------------------------------------------
+# 기사 선별 (2단계)
+#   1단계: 후보 전부를 배치로 나눠 Gemini가 한 건씩 판정·요약한다.
+#          (점수 0~5, 태그, 서플라이체인 단계, 지역, 한국어 제목, 요약)
+#          코드는 점수 1 이하만 버리고 나머지는 모두 웹에 싣는다.
+#          웹은 주제별 상위 3건을 펼치고 나머지는 '나머지 N건 보기'에 넣는다.
+#   2단계: 점수 높은 기사 요약만 모아 트렌드·시사점을 쓴다.
+#   링크·출처·날짜는 Gemini 출력이 아니라 입력 기사에서 가져온다.
+# ------------------------------------------------------------
+TRIAGE_BATCH = 18      # 1회 호출당 기사 수
+TRIAGE_KEEP  = 2       # 이 점수 이상만 싣는다 (0~1은 무관 기사)
+SYNTH_MIN    = 3       # 트렌드·시사점 재료로 쓰는 최소 점수
+
+_STAGES = ["광산·정광", "제련·중간재(APT·WO3)", "분말·탄화물(W·WC)", "초경·텅스텐 제품",
+           "수요 산업", "스크랩·회수", "재활용", "정책·거시"]
+
+TRIAGE_SCHEMA = {
+    "type": "object",
+    "properties": {"items": {"type": "array", "items": {
+        "type": "object",
+        "properties": {
+            "id":       {"type": "integer"},
+            "score":    {"type": "integer", "minimum": 0, "maximum": 5},
+            "tag":      {"type": "string", "enum": _TAGS},
+            "stage":    {"type": "string", "enum": _STAGES},
+            "region":   {"type": "string"},
+            "title_ko": {"type": "string"},
+            "summary":  {"type": "string"},
+            "why":      {"type": "string"},
+        },
+        "required": ["id", "score", "tag", "stage", "region", "title_ko", "summary", "why"],
+    }}},
+    "required": ["items"],
+}
+
+SYNTH_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "trends": {"type": "array", "items": {
+            "type": "object",
+            "properties": {"title": {"type": "string"}, "body": {"type": "string"}},
+            "required": ["title", "body"],
+        }},
+        "insights": {"type": "array", "items": {"type": "string"}},
+    },
+    "required": ["trends", "insights"],
+}
+
+_INDUSTRY_LENS = """[이 브리프의 독자]
+텅스텐·초경 리사이클링 신규 사업을 준비하는 국내 사업자의 전략·영업·원료 담당자.
+최종 판매 제품은 WO3(산화텅스텐). 공법은 아연 재생법·소다용융/알칼리 침출 후 습식 APT·
+산화-환원을 모두 검토 중이고, 초경 바인더인 코발트를 공동 회수한다.
+투입물은 폐 CNC 인서트·블레이드, 광산/굴착용 드릴비트·볼치, 연삭 슬러지·분진, 롤러링·금형 등 초경재.
+판매처는 초경공구 제조사, 분말야금·소재 업체, 상사·트레이더, 중국·일본·유럽 수출.
+거점이 미정이라 진입장벽·설비 투자·인허가·원료 확보 경쟁 뉴스를 특히 무겁게 본다.
+
+[서플라이체인 지도 - 기사를 이 중 어디에 놓을지 먼저 판단]
+1 광산·정광: 중국(장시·후난), 베트남 Masan(누이파오), 한국 알몬티 상동광산, 오스트리아·포르투갈·
+  스페인·영국·르완다·호주·카자흐스탄 등. 신규 생산은 1차 원료로서 재생 원료와 경쟁.
+2 제련·중간재: APT·WO3·텅스텐 블루·페로텅스텐. 중국 제련사, 서방 APT 생산.
+3 분말·탄화물: W 분말·WC 분말(신품·재생), 코발트 바인더.
+4 초경·텅스텐 제품: 절삭공구(Sandvik·Kennametal·Iscar·Ceratizit·대구텍·한국야금 등), 마모부품,
+  특수강·고속도강, 방산(관통자 등), 반도체·촉매·조명 외 소재.
+5 수요 산업: 기계가공·자동차·항공·방산·광산/건설 굴착·반도체. 가동률·증설·감산은 스크랩 발생량과
+  제품 수요를 함께 바꾼다.
+6 스크랩·회수: 초경 스크랩 매입가, 공구 재연마·회수 프로그램, 스크랩 딜러·트레이더, 수출입 규제.
+7 재활용: 경쟁 리사이클러(중국 업체, H.C. Starck·GTP·Plansee·Sandvik 등 서방 업체, 국내 업체)의
+  증설·M&A·신공법·회수율.
+8 정책·거시: 中 텅스텐 수출통제·허가제·채굴 총량 쿼터·환경 점검, EU CRMA·전략 프로젝트,
+  美 DFARS(국방조달 중국산 텅스텐 금지)·국방 비축·관세, 한국 핵심광물 비축, 환율.
+
+[시장을 움직이는 신호 - 이런 기사는 짧아도 중요]
+- 중국 대형 텅스텐사(장시텅스텐·章源·厦门钨业 등)의 월간 장기계약 가격 발표, 정광·APT 가격 급변.
+- 중국 수출 허가 발급·통제 품목 변경, 채굴 총량 쿼터 발표.
+- 로테르담 APT 가격, 중국-서방 가격 괴리.
+- 서방 신규 광산·APT 공장 가동, 방산 수요·비축 발표.
+- 코발트(바인더) 가격과 공급(DRC 수출 정책).
+
+[현지어 기사] 중국어 등 현지 매체 기사가 영어권보다 먼저 나오는 경우가 많다.
+언어 때문에 점수를 깎지 말 것."""
+
+_TRIAGE_RULES = """[점수 기준 0~5 - 독자가 오늘 이걸 몰랐다면 손해인가]
+5 = 시장·원료·규제를 바로 움직이는 사건. 예: 중국 수출통제·쿼터 변경, 대형사 장기계약 가격 발표,
+    주요 광산·APT·재활용 공장 가동/폐쇄, 대형 M&A, 가격 급변과 그 원인.
+4 = 서플라이체인 주요 플레이어의 구체적 움직임(금액·물량·일정이 있음), 법령 시행·개정 확정.
+3 = 의미 있는 업계 동향. 수치가 있는 시장 통계, 중견 업체의 증설·계약, 제도 논의 진행.
+2 = 배경 정보. 맥락은 있으나 새 사실이 적음. 계획·검토 단계, 인터뷰, 전망 기사.
+1 = 텅스텐·초경 밸류체인과 연결이 약함. 주가·증권 리포트·IR·ETF·홍보성 배포·쇼핑 가이드.
+0 = 무관(텅스텐 반지·다트·낚시추·밈 상품·백열전구, 배터리(리튬·니켈·양극재·폐배터리),
+    다른 금속만 다룸) 또는 본문 기준 발표일이 14일 이상 지난 재탕 기사.
+    단 코발트가 초경 바인더·공급 맥락으로 나오면 무관이 아님.
+- "같은 이슈 보도 N건"이 붙은 기사는 여러 매체가 다룬 이슈라는 뜻. 판단에 참고.
+- 본문이 없거나 깨져 있으면(접속 차단·광고·로그인 화면) 제목과 출처만으로 판정할 것.
+  본문을 못 읽었다는 이유로 0~1점을 주지 말 것. 이때 summary는 제목에서 확인되는 사실만 한 문장.
+- 이 목록 안에서 같은 사건을 다룬 기사가 여러 건이면, 정보가 가장 풍부한 1건만 제 점수를 주고
+  나머지는 2점으로 낮출 것(접힌 목록으로 간다). why에 "id=N과 같은 사건"이라고 적을 것.
+  한국어판과 영어판이 관점·수치가 다르면 둘 다 제 점수 가능.
+- '재활용'이라는 단어가 없어도 위 지도 1~8단계의 실제 움직임이면 3점 이상이 될 수 있음.
+
+[태그 - 반드시 하나]
+- 원재료 및 시황: 가격·수급·재고·생산량이 기사의 핵심
+- 정책 및 규제: 법령·행정조치·수출입 제한·인허가가 핵심 (가격이 나와도 제도가 주제면 여기)
+- 공급망 및 파트너십: 계약·MOU·JV·공급 개시·수주
+- 투자 및 M&A: 지분 인수·자금 조달·증설 투자 결정
+- 기술 및 공정: 신공법·수율·설비·소재 개발
+  ※ 수주·계약은 공급망. 자금 조달은 투자. 시장 통계는 정책이 아님.
+
+[title_ko] 원문 제목을 자연스러운 한국어 헤드라인으로. 한국어 기사는 원제목 그대로.
+
+[summary - 가장 신경 쓸 부분]
+- 2~3문장. 누가·무엇을·얼마나·언제를 본문에서 찾아 넣을 것. 기관명·기업명·금액·물량·%·날짜.
+- 본문에 없는 숫자를 만들지 말 것. 본문이 짧으면 있는 만큼만 쓰고 추측하지 말 것.
+- 계획≠실행, MOU≠계약, 검토≠확정을 구분해서 쓸 것.
+- 마지막 문장은 가능하면 텅스텐 리사이클링 관점의 의미(원료 확보·WO3 판매·진입 여건 중 무엇에 영향인지) 한 줄.
+  억지 연결이 되면 쓰지 말 것. 업계 약어(APT, WC 등)는 처음 나올 때 한 번 풀어쓸 것.
+
+[why] 점수를 그렇게 준 이유 한 줄 (내부 점검용).
+
+[region] 한국|중국|미국|EU|일본|베트남|호주|아프리카|남미|러시아·CIS|글로벌 중 하나.
+
+모든 id에 대해 빠짐없이 한 건씩 판정할 것. 텍스트는 모두 한국어."""
+
+
+def _fmt_triage(i, a):
+    ic   = a.get("issue_count", 1)
+    line = (f"[id={i}] [{a.get('lang','').upper()}] {a['title']}\n"
+            f"   출처:{a.get('source','불명')} | 날짜:{a.get('pub','')}"
+            + (f" | 같은 이슈 보도 {ic}건" if ic > 1 else ""))
+    body = a.get("body", "") or a.get("snippet", "")
+    if body:
+        line += f"\n   [본문]: {body[:1300]}"
+    return line
+
+
+def _art_date(a) -> str:
+    pd = a.get("pub_date")
+    if pd:
+        return (pd + timedelta(hours=9)).strftime("%Y-%m-%d")
+    return str(a.get("pub", ""))[:10]
+
+
+def _triage(articles: list) -> list:
+    """후보 전부를 배치로 판정. 반환: 입력 기사에 판정 결과를 붙인 목록."""
+    out = []
+    batches = [articles[k:k + TRIAGE_BATCH] for k in range(0, len(articles), TRIAGE_BATCH)]
+    for bi, batch in enumerate(batches):
+        if bi:
+            time.sleep(4)          # 분당 요청 한도 여유
+        listing = "\n\n".join(_fmt_triage(i, a) for i, a in enumerate(batch))
+        prompt  = (f"당신은 텅스텐·초경 리사이클링 산업 전문 시니어 애널리스트입니다. JSON만 출력하세요.\n\n"
+                   f"{_INDUSTRY_LENS}\n\n{_TRIAGE_RULES}\n\n"
+                   f"[판정할 기사 {len(batch)}건]\n{listing}")
+        print(f"  판정 배치 {bi+1}/{len(batches)} ({len(batch)}건)")
+        try:
+            res = _gemini_json(prompt, TRIAGE_SCHEMA)
+        except Exception as ex:
+            print(f"  W 배치 {bi+1} 판정 실패: {ex} - 이 배치 기사는 원문 제목으로 싣는다")
+            res = {"items": []}
+        got = {}
+        for it in (res.get("items") or []) if isinstance(res, dict) else []:
+            if isinstance(it, dict) and isinstance(it.get("id"), int):
+                got.setdefault(it["id"], it)
+        for i, a in enumerate(batch):
+            it = got.get(i)
+            if it is None:
+                # 판정이 빠진 기사도 버리지 않는다 (놓치는 기사 없게). 맨 뒤로 간다.
+                a["_t"] = {"score": TRIAGE_KEEP, "tag": "원재료 및 시황", "stage": "정책·거시",
+                           "region": "", "title_ko": a["title"],
+                           "summary": (a.get("snippet") or "")[:300], "why": "판정 누락",
+                           "missing": True}
+                _audit("triage", "missing", a)
+            else:
+                a["_t"] = it
+            out.append(a)
+    return out
+
+
+def _synthesize(kept: list, price_data, usd_cny) -> dict:
     today = now_kst().strftime("%Y년 %m월 %d일")
-
-    smm_a = [a for a in articles if "SMM" in (a.get("source") or "")][:3]
-    gen_a = [a for a in articles if "SMM" not in (a.get("source") or "")]
-
-    def fmt(i, a):
-        du = a.get("real_url") or a["link"]
-        s = (f"{i+1}. [{a['lang'].upper()}] {a['title']}\n"
-             f"   출처:{a.get('source', '불명')} | 날짜:{a.get('pub', '')} | {du}")
-        b = a.get("body") or a.get("snippet") or ""
-        if b:
-            s += f"\n   [본문]: {b[:1500]}"
-        return s
-
-    smm_sec = "\n\n".join(fmt(i, a) for i, a in enumerate(smm_a))
-    gen_sec = "\n\n".join(fmt(i, a) for i, a in enumerate(gen_a))
+    mat   = [a for a in kept if a["_t"]["score"] >= SYNTH_MIN] or kept[:15]
+    mat   = sorted(mat, key=lambda a: -a["_t"]["score"])[:30]
+    lines = "\n".join(
+        f"- ({a['_t']['score']}점|{a['_t']['tag']}|{a['_t']['stage']}|{a['_t'].get('region','')}) "
+        f"{a['_t']['title_ko']} [{a.get('source','')}]\n  {a['_t']['summary']}"
+        for a in mat)
 
     if price_data:
-        spreads = compute_spreads(price_data)
-        price_sec = ("\n[당일 시세]\n"
-                     + format_price_for_prompt(price_data, usd_cny, spreads) + "\n")
-        price_guide = """
-[시사점 5~7개 — 경영진이 읽는다는 전제로 작성]
-① 시세 종합 (1개, 필수): '목표 원가 상한'과 '중국-서방 배수'를 묶어
-   WO3 사업성 관점 시사점. 반드시 구체적 수치 인용.
-   · 목표 원가 상한은 잠정 전제(회수율·마진·원료 W함량)에 기반한 값임을
-     전제로 말할 것. 수준보다 전일·추세 대비 변화에 집중할 것.
-   · 원가 상한은 시장별(중국 원료→중국 판매 / 서방 원료→서방 판매)이다.
-     중국 원료를 사서 서방에 파는 조합은 수출통제로 성립하지 않으니
-     그런 해석을 하지 말 것.
-② 기사 기반 (3~4개, 필수): 오늘 뉴스에서 직접 도출. 정책·규제 /
-   경쟁사 / 원료 확보 / 공급망 중 실제 움직임이 있었던 것만.
-③ 신규 진입 관점 (1개, 가능할 때): 텅스텐 리사이클링 신규 진입자
-   입장에서 오늘 뉴스가 진입 타이밍·설비 투자·원료 확보에 갖는 의미.
-   억지로 쓰지 말 것.
+        spreads   = compute_spreads(price_data)
+        price_sec = f"[당일 SMM 시세]\n{format_price_for_prompt(price_data, usd_cny, spreads)}\n"
+        guide = """[시사점 5~7개 - 경영진이 읽는다는 전제로 작성]
+① 시세 종합 (1개, 필수): '목표 원가 상한'과 '중국-서방 배수'를 묶어 WO3 사업성 관점. 수치 인용.
+   목표 원가 상한은 잠정 전제(회수율·마진·원료 W함량)에 기반한 값임을 전제로, 수준보다
+   전일·추세 대비 변화에 집중. 원가 상한은 시장별(중국 원료→중국 판매 / 서방 원료→서방 판매)이다.
+   중국 원료를 사서 서방에 파는 조합은 수출통제로 성립하지 않으니 그런 해석을 하지 말 것.
+② 기사 기반 (3~4개, 필수): 오늘 기사에서 직접 도출. 서플라이체인 어느 단계의 변화인지 밝힐 것.
+③ 신규 진입 관점 (1개, 가능할 때): 진입 타이밍·설비 투자·원료 확보에 갖는 의미. 억지로 쓰지 말 것.
 ④ 단기 모멘텀 (1개, 필수, 마지막): 향후 1~2주 전망 한 문장.
-
-[톤] 경영진 수신. 각 시사점은 '사실 → 그래서 우리에게 무엇'의 두 부분.
-업계 약어는 처음 나올 때만 한 번 풀어쓸 것(APT, WC 등).
-[금지] 시세 시사점 2개 이상. 근거 없는 추측. 매일 반복되는 일반론.
-"""
+[톤] 각 시사점은 '사실 → 그래서 우리에게 무엇'. [금지] 시세 시사점 2개 이상, 근거 없는 추측, 일반론."""
     else:
-        price_sec = price_guide = ""
+        price_sec, guide = "", "[시사점 3~5개] 오늘 기사에서 직접 도출. 근거 없는 추측·일반론 금지."
 
     prompt = f"""당신은 텅스텐·초경 리사이클링 산업 전문 시니어 애널리스트입니다. JSON만 출력하세요.
 
 오늘: {today}
+{_INDUSTRY_LENS}
+
 {price_sec}
-[SMM 기사 최우선]
-{smm_sec if smm_sec else "없음"}
+[오늘 판정된 주요 기사 요약]
+{lines}
 
-[일반 뉴스]
-{gen_sec}
+[트렌드 2~3개] 여러 기사에 걸쳐 실제로 흐름이 보인 것만. 억지로 3개 채우지 말 것.
+기사 수치·정책명을 직접 인용. 서플라이체인의 서로 다른 단계가 함께 움직이면 그 연결을 짚을 것.
+텅스텐·초경 밸류체인과 무관한 주제는 트렌드로 쓰지 말 것.
+{guide}
+모든 텍스트 한국어. 위 요약에 없는 사실·숫자를 만들지 말 것.
+기사끼리의 인과관계("이 여파로", "이에 따라")는 요약에 그 연결이 적혀 있을 때만 쓸 것.
+서로 다른 기사를 나란히 놓을 때는 "한편", "같은 기간" 등으로 병렬로만 연결할 것."""
+    try:
+        return _gemini_json(prompt, SYNTH_SCHEMA)
+    except Exception as ex:
+        print(f"  W 트렌드·시사점 생성 실패: {ex}")
+        return {"trends": [], "insights": []}
 
-[사업 맥락 — 선별 기준]
-텅스텐 리사이클링 신규 사업을 준비 중인 국내 사업자 관점이다.
-- ★ 최종 판매 제품은 WO3(산화텅스텐)이다. WO3·APT 가격과 그 수요처
-  (W 분말·초경공구·특수강·촉매·반도체) 동향을 가장 무겁게 본다.
-  전방(공구·방산·반도체)·후방(광산·스크랩 발생원) 산업 기사도 계속 다룬다.
-- 공정: 아연 재생법 · 소다용융/알칼리 침출 후 습식 APT · 산화-환원 세 가지를
-  모두 검토 중. 따라서 어느 공법이든 기술·설비 뉴스는 중요하다.
-- 투입물: 폐 CNC 인서트·블레이드, 광산/굴착용 드릴비트·볼치,
-  연삭 슬러지·분진, 롤러링·앤빌·금형 등 대형 초경재 전부.
-- 산출물: 최종 제품 WO3. 경쟁·대체 제품으로 APT, WC 분말(신품·재생),
-  W 분말, 페로텅스텐 시세도 참고한다.
-- 매입처: 공구 재연마 업체, 기계가공·제조사 자가발생분,
-  광산·건설 굴착 업체, 스크랩 딜러·트레이더.
-- 판매처: 초경공구 제조사, 분말야금·소재 업체, 상사·트레이더,
-  그리고 중국·일본·유럽 수출. → 각국 수출입 규제가 직접 영향.
-- 동반 금속: 초경 바인더인 코발트를 공동 회수한다. Co 시황도 관련 있음.
-- 거점: 신규 사업이라 아직 미확정. 따라서 진입장벽, 설비 투자 규모,
-  인허가, 원료 확보 경쟁에 관한 뉴스를 특히 무겁게 볼 것.
 
-★ '재활용'이라는 단어가 없어도 아래는 핵심 기사로 취급할 것:
-  · 중국의 텅스텐 수출통제·허가제 운용 변화 (지금 이 시장 최대 변수)
-  · EU CRMA·미국 방산 비축 등 서방의 공급망 정책
-  · 절삭공구사·기계가공 업계의 가동률·증설·감산 (스크랩 발생량 직결)
-  · 광산 신규 생산 (알몬티 상동광산 등) — 1차 원료가 재생 원료와 경쟁
-  · 경쟁 리사이클러의 증설·M&A·신공법
+DEDUP_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "groups":  {"type": "array", "items": {
+            "type": "object",
+            "properties": {"ids": {"type": "array", "items": {"type": "integer"}}},
+            "required": ["ids"]}},
+        "repeats": {"type": "array", "items": {
+            "type": "object",
+            "properties": {"id": {"type": "integer"}, "reason": {"type": "string"}},
+            "required": ["id", "reason"]}},
+    },
+    "required": ["groups", "repeats"],
+}
 
-[필수 선별 규칙]
-- 오늘 실제로 중요한 기사만 선택. 5건이면 5건, 30건이면 30건. (최대 30건)
-  분야별 균등 배분 강제 금지. 건수를 채우려 관련도 낮은 기사를 넣지 말 것.
-- 텅스텐·초경 밸류체인과 무관하면 제외.
-- ★ 텅스텐 반지·다트·낚시추·밈 상품·백열전구 기사는 절대 넣지 말 것.
-- ★ 배터리(리튬·니켈·양극재·폐배터리) 기사는 넣지 말 것.
-  단 코발트가 초경 바인더 맥락으로 나오면 허용.
-- 태그 판별 (반드시 하나만):
-  · 원재료 및 시황 — 가격·수급·재고·생산량 변동이 기사의 핵심일 때
-  · 정책 및 규제 — 법령·수출입 통제·비축·인허가가 핵심
-  · 공급망 및 파트너십 — 계약·MOU·JV·공급 개시·수주·offtake
-  · 투자 및 M&A — 지분 인수·자금 조달·증설 투자 결정
-  · 기술 및 공정 — 신공법·수율·설비·소재 개발
-  ※ 수주·계약은 M&A가 아니라 공급망. 자금 조달은 정책이 아니라 투자.
-  ※ 어느 태그에도 명확히 속하지 않으면 그 기사는 선택하지 말 것.
-     '정책 및 규제'를 애매한 기사의 기본값으로 쓰지 말 것.
-- 금지: 증권리포트/주가/IR공시/ETF/신차리뷰/PR배포/스마트폰/쇼핑 가이드
-- 금지: 본문에 언급된 발표일이 14일 이상 지난 기사
 
-★ [유사 기사 통합]
-- 동일 이슈가 2건 이상이면 가장 정보가 풍부한 1건만.
-  summary에 "○○·△△ 등 복수 보도"로 통합 언급.
-- 한국어판과 영어판은 관점이 다르면 각 1건 허용.
+_ROUNDUP_RE = re.compile(
+    r"午评|早评|收评|晨报|日报|周报|周评|daily review|weekly review|morning (comment|brief)|"
+    r"market (summary|wrap|review)|metals? (show|mixed|market)|시황 (종합|정리)|주간 (시황|리뷰)",
+    re.I)
 
-[요약기준] 3문장 이내. 기관명·기업명·금액·수치·날짜 필수. 추상적 요약 금지.
-계획≠실행, MOU≠계약, 검토≠확정.
 
-[트렌드 2~3개] 오늘 기사에서 실제로 흐름이 보인 것만. 억지로 채우지 말 것.
-기사 수치·정책명 직접 인용.
-{price_guide}
-JSON:
-{{"articles":[{{"title":"","source":"","date":"","link":"","summary":"3문장이내 수치포함","tag":"원재료 및 시황|투자 및 M&A|정책 및 규제|공급망 및 파트너십|기술 및 공정","region":"한국|중국|미국|EU|일본|베트남|글로벌"}}],"trends":[{{"title":"","body":"2~3문장"}}],"insights":[""]}}
+def _region_ok(a: str, b: str) -> bool:
+    a, b = (a or "").strip(), (b or "").strip()
+    return not a or not b or a == b or "글로벌" in (a, b)
 
-articles 최대 30건. trends 2~3개. insights 5~7개. 모든 텍스트 한국어."""
 
-    return _gemini_json(prompt)
+def _dedup(kept: list, recent: list) -> list:
+    """배치를 넘나드는 같은 사건 묶기 + 이전 브리프와 같은 사건 표시.
+
+    배치별 판정은 다른 배치의 기사를 못 보므로, 언어가 다른 같은 사건
+    (예: 코솔러스 한국어·영어 기사)이 둘 다 실렸다. 판정이 끝난 뒤
+    한국어 제목·요약만 모아 한 번 더 묻는다.
+      groups : 같은 사건 → 대표 1건만 카드로, 나머지는 '관련 보도' 링크로 붙인다.
+      repeats: 이전 브리프에 실린 사건과 같고 새 사실이 없음 → 점수 2로 낮춰 접힌 목록으로.
+    """
+    if len(kept) < 2:
+        return kept
+    listing = "\n".join(f"[id={i}] {a['_t']['title_ko']} ({a.get('source','')}) - "
+                        f"{a['_t']['summary'][:160]}" for i, a in enumerate(kept))
+    prev = "\n".join(f"- {r['title']}" for r in recent[-60:]) or "없음"
+    prompt = f"""텅스텐 산업 뉴스 편집자입니다. JSON만 출력하세요.
+
+[오늘 기사]
+{listing}
+
+[최근 며칠 브리프에 이미 실린 기사 제목]
+{prev}
+
+1) groups: 오늘 기사 중 같은 사건(같은 회사의 같은 발표, 같은 정책 결정, 같은 보고서)을 다룬
+   기사끼리 id를 묶을 것. 언어·매체가 달라도 같은 사건이면 묶음. 2건 이상인 묶음만.
+   같은 주제라도 사건이 다르면(예: 니켈 쿼터 발표 vs 니켈 기준가 발표) 묶지 말 것.
+   여러 금속·여러 품목을 함께 다루는 시황 종합 기사(일일·주간 리뷰, 午评·早评·收评,
+   Daily/Weekly Review, 금속 시황 정리)는 어떤 묶음에도 넣지 말 것.
+2) repeats: 이미 실린 기사와 같은 사건이고 오늘 기사에 새 사실(새 수치·결정·진행)이 없는 id.
+   새 진행이 있으면 넣지 말 것."""
+    try:
+        res = _gemini_json(prompt, DEDUP_SCHEMA)
+    except Exception as ex:
+        print(f"  W 중복 정리 실패: {ex} - 건너뜀")
+        return kept
+    # 시황 종합 기사는 묶지 않는다 (프롬프트 지시를 어겨도 코드에서 한 번 더 막음)
+    roundup = {i for i, a in enumerate(kept) if _ROUNDUP_RE.search(a["title"])}
+    drop = set()
+    for g in (res.get("groups") or []):
+        ids = sorted({i for i in (g.get("ids") or []) if isinstance(i, int) and 0 <= i < len(kept)}
+                     - drop - roundup)
+        if len(ids) < 2:
+            continue
+        # 대표: 점수 → 같은 이슈 보도 수 → 요약 길이
+        ids.sort(key=lambda i: (-kept[i]["_t"]["score"], -kept[i].get("issue_count", 1),
+                                -len(kept[i]["_t"].get("summary", ""))))
+        lead = kept[ids[0]]
+        # 오묶음 방지: 지역이 다르면 같은 사건으로 보지 않는다
+        # (2026-12-03 테스트에서 한국 코솔러스 기사가 인도 Nupur 기사에 묶인 사례)
+        lr = lead["_t"].get("region", "")
+        ids = [ids[0]] + [i for i in ids[1:]
+                          if _region_ok(lr, kept[i]["_t"].get("region", ""))]
+        if len(ids) < 2:
+            continue
+        lead.setdefault("_also", [])
+        for i in ids[1:]:
+            o = kept[i]
+            lead["_also"].append({"source": o.get("source", ""),
+                                  "link": o.get("real_url") or o.get("link", "")})
+            lead["_also"] += o.get("_also", [])
+            lead["_t"]["score"] = max(lead["_t"]["score"], o["_t"]["score"])
+            drop.add(i)
+            _audit("dedup2", "merged_into", o, lead=lead["title"])
+    for r in (res.get("repeats") or []):
+        i = r.get("id")
+        if isinstance(i, int) and 0 <= i < len(kept) and i not in drop:
+            kept[i]["_t"]["score"] = min(kept[i]["_t"]["score"], TRIAGE_KEEP)
+            kept[i]["_t"]["repeat"] = True
+            _audit("dedup2", "repeat", kept[i], why=r.get("reason", ""))
+    out = [a for i, a in enumerate(kept) if i not in drop]
+    n_rep = sum(1 for a in out if a["_t"].get("repeat"))
+    print(f"  중복 정리: 같은 사건 {len(drop)}건 통합, 이전 보도 반복 {n_rep}건 접기")
+    return out
+
+
+def analyze(articles, price_data: dict = None, usd_cny: float = 7.15, recent: list = None):
+    # 실행 간 중복은 seen.json(수집 단계)이 막는다. recent는 직전 브리프 제목 (같은 사건 재보도 판단용)
+    articles = list(articles)
+    print(f"\n[Gemini 판정] 후보 {len(articles)}건")
+    judged = _triage(articles)
+
+    kept = []
+    for a in judged:
+        t = a["_t"]
+        _audit("triage", f"score{t['score']}", a, tag=t.get("tag"), chain=t.get("stage"),
+               why=t.get("why", ""))
+        if t["score"] >= TRIAGE_KEEP:
+            kept.append(a)
+
+    time.sleep(4)
+    kept = _dedup(kept, recent or [])
+
+    tag_rank = {t: i for i, t in enumerate(TAG_ORDER)}
+    kept.sort(key=lambda a: (tag_rank.get(a["_t"]["tag"], 99),
+                             a["_t"].get("missing", False),
+                             -a["_t"]["score"],
+                             -a.get("issue_count", 1),
+                             -(a.get("pub_date") or datetime.min).timestamp()))
+    print(f"  판정 결과: {len(judged)}건 중 {len(kept)}건 게재 (점수 {TRIAGE_KEEP} 미만 제외)")
+
+    syn = _synthesize(kept, price_data, usd_cny) if kept else {"trends": [], "insights": []}
+
+    arts = [{
+        "title":   a["_t"].get("title_ko") or a["title"],
+        "source":  a.get("source", ""),
+        "date":    _art_date(a),
+        "link":    a.get("real_url") or a.get("link", ""),
+        "summary": a["_t"].get("summary", ""),
+        "tag":     a["_t"].get("tag", "원재료 및 시황"),
+        "region":  a["_t"].get("region", ""),
+        "stage":   a["_t"].get("stage", ""),
+        "score":   a["_t"].get("score", 0),
+        "orig_title": a["title"],
+        "repeat":  bool(a["_t"].get("repeat")),
+        "also":    a.get("_also", []),
+    } for a in kept]
+    return {"articles": arts,
+            "trends":   (syn or {}).get("trends", []) if isinstance(syn, dict) else [],
+            "insights": (syn or {}).get("insights", []) if isinstance(syn, dict) else []}
 
 
 # ============================================================
@@ -2406,6 +2676,9 @@ _WEB_CSS = """
   .card.compact .ttl{font-size:15.5px}
   .ttl:hover{color:var(--accent)}
   .sum{margin:9px 0 0;font-size:14.5px;line-height:1.72;color:var(--ink-2)}
+  .also{margin:6px 0 0;font-size:12.5px;color:var(--ink-3)}
+  .also a{color:var(--ink-3);text-decoration:underline}
+  .region.rep{background:rgba(28,25,23,.07);color:var(--ink-3);margin-right:6px}
   .empty{color:var(--ink-3);font-size:14px}
 
   /* ---- 흐름 · 시사점 ---- */
@@ -2849,6 +3122,13 @@ def build_web(data, price_data=None, usd_cny=7.15, hist=None, in_archive=False):
                   if a.get("region") else "")
         summ   = (f'<p class="sum">{esc(a.get("summary", ""))}</p>'
                   if a.get("summary") else "")
+        also   = a.get("also") or []
+        if also:
+            links = ", ".join(f'<a href="{esc(x.get("link", ""))}" target="_blank" rel="noopener">'
+                              f'{esc(x.get("source", "") or "링크")}</a>' for x in also[:6])
+            summ += f'<p class="also">같은 소식: {links}</p>'
+        if a.get("repeat"):
+            region = '<span class="region rep">이전 보도 후속</span>' + region
         return f"""
         <article class="card glass{' compact' if compact else ''}">
           <div class="meta">{region}<span>{esc(a.get('source', ''))} · {esc(a.get('date', ''))}</span></div>
@@ -3056,36 +3336,39 @@ def build_archive_index():
 # ============================================================
 # 이메일
 # ============================================================
+_EF = "font-family:'Pretendard','Malgun Gothic','Apple SD Gothic Neo',Arial,sans-serif;"
+_E_INK, _E_INK2, _E_INK3, _E_ACC, _E_LINE = "#1c1917", "#44403c", "#78716c", "#b45309", "#e7e5e4"
+
+
+def _email_sec(title: str, sub: str = "") -> str:
+    """메일 섹션 제목 (왼쪽 막대 + 제목). 표 기반이라 Outlook에서도 같게 보인다."""
+    sub_html = (f'<span style="font-size:12px;font-weight:400;color:{_E_INK3};">'
+                f'&nbsp;&nbsp;{esc(sub)}</span>' if sub else "")
+    return f"""
+  <tr><td style="padding:30px 30px 12px;">
+    <table cellpadding="0" cellspacing="0" border="0"><tr>
+      <td width="4" bgcolor="{_E_ACC}" style="background-color:{_E_ACC};width:4px;font-size:1px;">&nbsp;</td>
+      <td style="padding-left:10px;font-size:16px;font-weight:700;color:{_E_INK};{_EF}">{esc(title)}{sub_html}</td>
+    </tr></table>
+  </td></tr>"""
+
+
 def build_email(data, price_data=None, usd_cny=7.15, web_url=""):
+    """메일 구성: 시세 → 오늘의 산업 흐름 → 시사점 → 전체 브리프 열기 (BRDB와 같은 구성)."""
     today   = now_kst().strftime("%Y년 %m월 %d일")
+    wd      = "월화수목금토일"[now_kst().weekday()]
     spreads = compute_spreads(price_data) if price_data else {}
+    arts    = data.get("articles", [])
+    trends  = data.get("trends", [])
+    preheader = " · ".join(t.get("title", "") for t in trends[:3])[:140]
 
-    ins_list = data.get("insights", [])
-    insights_html = ""
-    for i, ins in enumerate(ins_list):
-        bb = "border-bottom:1px dashed #fde047;" if i < len(ins_list) - 1 else ""
-        pt = "padding-top:16px;" if i > 0 else ""
-        pb = "padding-bottom:16px;" if i < len(ins_list) - 1 else ""
-        insights_html += f"""
-        <tr>
-          <td valign="top" style="width:20px;color:#d97706;font-size:16px;line-height:1.6;
-              {pt}font-family:'Malgun Gothic',Arial,sans-serif;">&#9658;</td>
-          <td style="{bb}{pt}{pb}font-size:14px;color:#451a03;line-height:1.6;
-              font-family:'Malgun Gothic',Arial,sans-serif;">{esc(ins)}</td>
-        </tr>"""
-
-    price_rows = ""
+    # 1) 시세 (표 내용은 기존 그대로)
+    price_sec = ""
     if price_data:
-        price_rows = f"""
+        price_sec = _email_sec("텅스텐 시세", "SMM") + f"""
   <tr>
-    <td bgcolor="#292524" style="background:#292524;color:#ffffff;font-size:13px;
-        font-weight:700;letter-spacing:0.5px;padding:12px 30px;
-        font-family:'Malgun Gothic',Arial,sans-serif;">SMM 텅스텐 시세</td>
-  </tr>
-  <tr>
-    <td bgcolor="#ffffff" style="background:#ffffff;padding:20px 12px 16px;">
-      <p style="margin:0 0 4px;font-size:12px;color:#64748b;padding:0 6px;
-                font-family:'Malgun Gothic',Arial,sans-serif;">
+    <td style="padding:0 22px 6px;">
+      <p style="margin:0 0 4px;font-size:12px;color:#64748b;padding:0 6px;{_EF}">
         {now_kst():%Y.%m.%d} · 증치세 제외 · USD/CNY {usd_cny:.2f} ·
         W 환산은 회수율 미반영 이론치</p>
       <p style="margin:0 0 12px;padding:0 6px;">{_spread_badges(spreads) or '&nbsp;'}</p>
@@ -3094,120 +3377,137 @@ def build_email(data, price_data=None, usd_cny=7.15, web_url=""):
                     border-collapse:collapse;">
         <thead><tr bgcolor="#f8fafc" style="background:#f8fafc;">
           <td style="padding:10px 14px;font-size:11px;color:#475569;font-weight:700;
-              border-bottom:2px solid #e2e8f0;font-family:'Malgun Gothic',Arial,sans-serif;">품목</td>
+              border-bottom:2px solid #e2e8f0;{_EF}">품목</td>
           <td style="padding:10px 14px;text-align:right;font-size:11px;color:#475569;font-weight:700;
-              border-bottom:2px solid #e2e8f0;font-family:'Malgun Gothic',Arial,sans-serif;">고시가</td>
+              border-bottom:2px solid #e2e8f0;{_EF}">고시가</td>
           <td style="padding:10px 14px;text-align:right;font-size:11px;color:#475569;font-weight:700;
-              border-bottom:2px solid #e2e8f0;font-family:'Malgun Gothic',Arial,sans-serif;">W 환산</td>
+              border-bottom:2px solid #e2e8f0;{_EF}">W 환산</td>
           <td style="padding:10px 14px;text-align:center;font-size:11px;color:#475569;font-weight:700;
-              border-bottom:2px solid #e2e8f0;font-family:'Malgun Gothic',Arial,sans-serif;">등락</td>
+              border-bottom:2px solid #e2e8f0;{_EF}">등락</td>
         </tr></thead>
         <tbody>{_price_rows(price_data)}</tbody>
       </table>
       {_spread_table(spreads)}
-      <p style="margin:10px 6px 0;color:#94a3b8;font-size:11px;text-align:right;
-                font-family:'Malgun Gothic',Arial,sans-serif;">
+      <p style="margin:10px 6px 0;color:#94a3b8;font-size:11px;text-align:right;{_EF}">
         현물 <b>SMM</b> (metal.com) · 로테르담 APT는 CIF 기준</p>
     </td>
   </tr>"""
 
-    n_art, n_trend = len(data.get("articles", [])), len(data.get("trends", []))
+    # 2) 오늘의 산업 흐름
+    tr_html = ""
+    for i, t in enumerate(trends):
+        sep = f"border-top:1px solid {_E_LINE};" if i else ""
+        tr_html += f"""
+    <tr><td style="{sep}padding:14px 0;">
+      <p style="margin:0 0 6px;font-size:15px;font-weight:700;line-height:1.5;color:{_E_INK};{_EF}">{esc(t.get('title', ''))}</p>
+      <p style="margin:0;font-size:14px;line-height:1.7;color:{_E_INK2};{_EF}">{esc(t.get('body', ''))}</p>
+    </td></tr>"""
+    tr_sec = ""
+    if tr_html:
+        tr_sec = _email_sec("오늘의 산업 흐름") + f"""
+  <tr><td style="padding:0 30px;">
+    <table width="100%" cellpadding="0" cellspacing="0" border="0">{tr_html}</table>
+  </td></tr>"""
+
+    # 3) 시사점
+    ins_html = ""
+    for i, ins in enumerate(data.get("insights", [])):
+        ins_html += f"""
+      <tr>
+        <td valign="top" width="26" style="padding:9px 0;font-size:13px;font-weight:700;color:{_E_ACC};{_EF}">{i+1:02d}</td>
+        <td style="padding:9px 0;font-size:14px;line-height:1.65;color:{_E_INK};{_EF}">{esc(ins)}</td>
+      </tr>"""
+    ins_sec = ""
+    if ins_html:
+        ins_sec = _email_sec("리사이클링 사업자 관점 시사점") + f"""
+  <tr><td style="padding:0 30px;">
+    <table width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f7f5f2"
+           style="background-color:#f7f5f2;border-radius:8px;">
+      <tr><td style="padding:8px 18px;">
+        <table width="100%" cellpadding="0" cellspacing="0" border="0">{ins_html}</table>
+      </td></tr>
+    </table>
+  </td></tr>"""
+
+    # 4) 전체 브리프 열기 (눈에 띄게)
+    by_tag = {}
+    for a in arts:
+        by_tag[a.get("tag", "")] = by_tag.get(a.get("tag", ""), 0) + 1
+    tag_line = " &nbsp;·&nbsp; ".join(f'{esc(t)} <b style="color:#ffffff;">{by_tag[t]}</b>'
+                                      for t in TAG_ORDER if by_tag.get(t))
+    cta = f"""
+  <tr><td style="padding:34px 30px 8px;">
+    <table width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="{_E_INK}"
+           style="background-color:{_E_INK};border-radius:12px;">
+      <tr><td style="padding:30px 26px 28px;text-align:center;">
+        <p style="margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:2px;color:#fbbf24;{_EF}">
+          TODAY'S FULL BRIEF</p>
+        <p style="margin:0 0 6px;font-size:19px;font-weight:700;line-height:1.45;color:#ffffff;{_EF}">
+          오늘 선별된 기사 {len(arts)}건은 웹에서 확인하세요</p>
+        <p style="margin:0 0 22px;font-size:12px;line-height:1.7;color:#a8a29e;{_EF}">{tag_line}</p>
+        <table width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+          <td align="center" bgcolor="#fbbf24" style="background-color:#fbbf24;border-radius:10px;">
+            <a href="{web_url}" target="_blank"
+               style="display:block;padding:20px 12px;font-size:19px;font-weight:800;
+                      color:{_E_INK};text-decoration:none;{_EF}">전체 브리프 열기 &rarr;</a>
+          </td></tr></table>
+        <p style="margin:16px 0 0;font-size:12px;color:#a8a29e;{_EF}">
+          주제별 기사 · 원문 링크 · 롱테일 시세 전 품목 · 30일 추이 · CSV 내려받기</p>
+      </td></tr>
+    </table>
+  </td></tr>"""
 
     return f"""<!DOCTYPE html>
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta name="color-scheme" content="light only">
 <!--[if mso]>
 <xml><o:OfficeDocumentSettings><o:AllowPNG/>
 <o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml>
 <![endif]-->
 <style type="text/css">
-  body {{ margin:0; padding:0; background-color:#f8fafc;
+  body {{ margin:0; padding:0; background-color:#f0eeeb;
           -webkit-text-size-adjust:100%; -ms-text-size-adjust:100%; }}
   table {{ border-collapse:collapse; mso-table-lspace:0pt; mso-table-rspace:0pt; }}
   a {{ text-decoration:none; }}
+  @media only screen and (max-width:620px) {{ .wrap {{ padding:0 !important; }} }}
 </style>
 </head>
-<body style="margin:0;padding:20px;background-color:#f8fafc;">
+<body style="margin:0;padding:0;background-color:#f0eeeb;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">{esc(preheader)}</div>
+<table width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f0eeeb" style="background-color:#f0eeeb;">
+<tr><td class="wrap" align="center" style="padding:24px 12px;">
 <!--[if mso]><table align="center" width="680" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
-<table align="center" width="100%" cellpadding="0" cellspacing="0" border="0"
-       style="max-width:680px;margin:0 auto;background-color:#ffffff;
-              border:1px solid #e2e8f0;border-collapse:collapse;">
+<table align="center" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff"
+       style="max-width:680px;margin:0 auto;background-color:#ffffff;border-radius:12px;">
 
   <tr>
-    <td bgcolor="#1c1917" style="background-color:#1c1917;padding:36px 30px;">
-      <h1 style="color:#ffffff;font-size:22px;font-weight:700;margin:0 0 10px 0;
-                 letter-spacing:0.5px;font-family:'Malgun Gothic',Arial,sans-serif;">
-        TUNGSTEN RECYCLING DAILY BRIEF</h1>
-      <p style="color:#a8a29e;font-size:14px;margin:0;
-                font-family:'Malgun Gothic',Arial,sans-serif;">{today}</p>
+    <td bgcolor="{_E_INK}" style="background-color:{_E_INK};padding:30px 30px 26px;border-radius:12px 12px 0 0;">
+      <p style="margin:0 0 8px;font-size:11px;font-weight:700;letter-spacing:2px;color:#fbbf24;{_EF}">
+        TUNGSTEN RECYCLING DAILY BRIEF</p>
+      <p style="margin:0;font-size:24px;font-weight:700;color:#ffffff;{_EF}">{today} ({wd})</p>
+      <p style="margin:10px 0 0;font-size:13px;color:#a8a29e;{_EF}">
+        선별 기사 {len(arts)}건 · 산업 흐름 {len(trends)}건 · 시사점 {len(data.get('insights', []))}개</p>
     </td>
   </tr>
 
-  {price_rows}
+  {price_sec}
+  {tr_sec}
+  {ins_sec}
+  {cta}
 
   <tr>
-    <td bgcolor="#292524" style="background:#292524;color:#ffffff;font-size:13px;
-        font-weight:700;letter-spacing:0.5px;padding:12px 30px;
-        font-family:'Malgun Gothic',Arial,sans-serif;">리사이클링 사업자 관점 시사점</td>
-  </tr>
-  <tr>
-    <td bgcolor="#ffffff" style="background:#ffffff;padding:26px 30px;">
-      <table width="100%" cellpadding="22" cellspacing="0" border="0" bgcolor="#fefce8"
-             style="background-color:#fefce8;border:1px solid #fde047;
-                    border-radius:8px;border-collapse:collapse;">
-        <tr><td>
-          <table width="100%" cellpadding="0" cellspacing="0" border="0"
-                 style="border-collapse:collapse;">{insights_html}</table>
-        </td></tr>
-      </table>
-    </td>
-  </tr>
-
-  <tr>
-    <td bgcolor="#f1f5f9" style="background-color:#f1f5f9;padding:32px 30px 36px;
-        text-align:center;border-top:1px solid #e2e8f0;">
-      <p style="margin:0 0 4px;font-size:11px;font-weight:800;color:#b45309;
-                letter-spacing:1.5px;font-family:'Malgun Gothic',Arial,sans-serif;">
-        TODAY'S FULL BRIEF</p>
-      <p style="margin:0 0 18px;font-size:15px;font-weight:700;color:#0f2744;
-                font-family:'Malgun Gothic',Arial,sans-serif;">
-        오늘 선별된 기사 {n_art}건과 산업 흐름 {n_trend}건</p>
-      <table cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto;">
-        <tr>
-          <td bgcolor="#fed7aa" style="background-color:#fed7aa;border-radius:11px;padding:5px;">
-            <table cellpadding="0" cellspacing="0" border="0">
-              <tr>
-                <td bgcolor="#b45309" style="background-color:#b45309;border-radius:7px;">
-                  <a href="{web_url}" style="display:inline-block;padding:18px 42px;
-                     font-size:16px;font-weight:700;color:#ffffff;text-decoration:none;
-                     letter-spacing:0.3px;font-family:'Malgun Gothic',Arial,sans-serif;">
-                    분야별 기사 · 산업 흐름 · 시세 차트 &nbsp;&rarr;</a>
-                </td>
-              </tr>
-            </table>
-          </td>
-        </tr>
-      </table>
-      <p style="margin:16px 0 0;font-size:12px;color:#64748b;
-                font-family:'Malgun Gothic',Arial,sans-serif;">
-        롱테일 시세 전 품목 · 30일 추이 · CSV 내려받기</p>
-    </td>
-  </tr>
-
-  <tr>
-    <td bgcolor="#1c1917" style="background-color:#1c1917;padding:26px 30px;text-align:center;">
-      <p style="color:#a8a29e;font-size:13px;margin:0 0 8px 0;
-                font-family:'Malgun Gothic',Arial,sans-serif;">
+    <td style="padding:26px 30px 28px;text-align:center;border-top:1px solid {_E_LINE};">
+      <p style="margin:0 0 4px;font-size:12px;color:{_E_INK3};{_EF}">
         Tungsten Recycling Daily Brief &nbsp;|&nbsp; {today}</p>
-      <p style="color:#78716c;font-size:12px;margin:0;
-                font-family:'Malgun Gothic',Arial,sans-serif;">
-        &copy; Ben Seo, SungEel HiTech</p>
+      <p style="margin:0;font-size:11px;color:#a8a29e;{_EF}">&copy; Ben Seo, SungEel HiTech</p>
     </td>
   </tr>
 </table>
 <!--[if mso]></td></tr></table><![endif]-->
+</td></tr></table>
 </body></html>"""
 
 
@@ -3377,7 +3677,8 @@ async def main():
                 "insights": ["오늘은 신규 선별 기사가 없습니다. 시세 지표만 확인해 주세요."]}
     else:
         articles = await enrich_articles(articles)
-        data     = _normalize_brief(analyze(articles, price_data=price_data, usd_cny=usd_cny))
+        data     = _normalize_brief(analyze(articles, price_data=price_data, usd_cny=usd_cny,
+                                            recent=_recent_titles()))
 
         from collections import Counter
         arts = data.get("articles", [])
