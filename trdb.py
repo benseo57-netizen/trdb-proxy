@@ -2713,8 +2713,26 @@ _WEB_CSS = """
     .card,.trend{padding:17px 18px}
     .chart{padding:16px 16px 10px}
     .cv{height:210px}
-    table.px th,table.px td{padding-left:14px;padding-right:14px}
     .insights{padding:6px 18px}
+    /* 좁은 화면: 표가 화면 폭 안에 들어가게 (좌우 스크롤 없음) */
+    .tbl{overflow-x:visible}
+    table.px.wide{min-width:0}
+    table.px{table-layout:auto}
+    table.px th,table.px td{padding:11px 7px;word-break:keep-all}
+    table.px .sub{overflow-wrap:anywhere}
+    table.px .num,table.px .chg{white-space:nowrap}
+    table.px th:first-child,table.px td:first-child{padding-left:12px}
+    table.px th:last-child,table.px td:last-child{padding-right:12px}
+    table.px th{white-space:normal;font-size:11px}
+    table.px tr.grp td{padding:8px 12px}
+    .nm{font-size:13px;gap:4px}
+    .num{font-size:13.5px}
+    .sub{font-size:11px}
+    .chg{font-size:12.5px}
+    .tag{font-size:9.5px;padding:1px 6px}
+    .kv td{padding:13px 12px}
+    .kv .big{font-size:18px}
+    .mx-title{padding:12px 12px 4px}
   }
   @media (prefers-reduced-motion:reduce){
     html{scroll-behavior:auto}
