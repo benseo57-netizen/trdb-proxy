@@ -160,6 +160,48 @@
   details[open]>.more{color:var(--ink-3)}
   .fold{margin-top:12px}
 
+  /* ---- 목표 가공비 워터폴 ---- */
+  :root{--wf-feed:#c2570c;--wf-marg:#4a6fd0;--wf-cap:#0c7a5c}
+  @media (prefers-color-scheme:dark){:root{--wf-feed:#d9752e;--wf-marg:#6f8fe8;--wf-cap:#199e70}}
+  .wf{padding-bottom:16px}
+  .wf-h{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+  .wf-re{font:inherit;font-size:13px;font-weight:650;background:none;border:0;cursor:pointer;
+         flex:none;margin:8px 8px 0 0;padding:9px 12px}
+  .wf-re::after{display:none}
+  .wf-tabs{display:flex;flex-wrap:wrap;gap:6px;padding:10px 18px 14px}
+  .wf-tabs button{font:inherit;font-size:12.5px;font-weight:650;padding:7px 13px;border:0;border-radius:999px;
+         background:var(--chip-bg);color:var(--ink-2);cursor:pointer}
+  .wf-tabs button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+  .wf-r{display:grid;grid-template-columns:150px 1fr 84px;gap:14px;align-items:center;padding:0 18px;height:54px}
+  .wf-l b{display:block;font-size:13.5px;line-height:1.35}
+  .wf-l span{display:block;font-size:11px;line-height:1.35;color:var(--ink-3)}
+  .wf-t{position:relative;height:100%}
+  .wf-t i{position:absolute;top:15px;height:24px;min-width:2px;border-radius:3px;background:var(--ink-3)}
+  .wf-t u{position:absolute;top:39px;height:30px;border-left:1px dashed var(--ink-3);opacity:.6}
+  .wf-v{text-align:right;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .wf-r.feed i{background:var(--wf-feed);transform-origin:right}
+  .wf-r.marg i{background:var(--wf-marg);transform-origin:right}
+  .wf-r.cap i{background:var(--wf-cap)} .wf-r.loss i{background:var(--up);transform-origin:right}
+  .wf-r.sale i,.wf-r.cap i{transform-origin:left}
+  .wf-r.cap .wf-v,.wf-r.loss .wf-v{font-size:20px;letter-spacing:-.03em}
+  .wf-r.cap .wf-v{color:var(--ok)} .wf-r.loss .wf-v{color:var(--up)}
+  .wf-plot.stale .wf-t i{filter:opacity(.35)} .wf-plot.stale .wf-v{color:var(--ink-3)}
+  .wf-f{margin:8px 18px 0;font-size:13px;color:var(--ink-2)}
+  .wf-plot.stale+.wf-f{color:var(--accent);font-weight:650}
+  @media (max-width:600px){
+    .wf-r{grid-template-columns:96px 1fr 66px;gap:8px;padding:0 14px;height:62px}
+    .wf-t i{top:19px} .wf-t u{top:43px;height:38px}
+    .wf-v{font-size:13.5px} .wf-r.cap .wf-v,.wf-r.loss .wf-v{font-size:17px}
+  }
+  @media (prefers-reduced-motion:no-preference){
+    .wf-plot.play .wf-t i{animation:wf-x .6s cubic-bezier(.3,.7,.2,1) calc(var(--i)*.6s) both}
+    .wf-plot.play .wf-t u,.wf-plot.play .wf-v{animation:wf-o .25s calc(var(--i)*.6s + .4s) both}
+    .wf-plot.play .wf-t u{animation-name:wf-u}
+  }
+  @keyframes wf-x{from{transform:scaleX(0)}}
+  @keyframes wf-o{from{opacity:0}}
+  @keyframes wf-u{from{opacity:0}}
+
   /* ---- 차트 ---- */
   .chart{padding:20px 22px 14px;margin-bottom:14px}
   .chart h3{margin:0;font-size:15px;font-weight:700;letter-spacing:-.02em}
@@ -303,7 +345,7 @@
 </header>
 <div class="hero slim">
   <h1>TRDB<br>아카이브</h1>
-  <p class="date">총 74건</p>
+  <p class="date">총 75건</p>
 </div>
 <main class="wrap narrow">
   
@@ -318,11 +360,11 @@
     <div id="cal"></div>
   </div>
   <details class="all">
-    <summary class="more">전체 목록 74건</summary>
-    <div class="dates"><a class="glass" href="2026-12-07.html">2026-12-07</a><a class="glass" href="2026-12-06.html">2026-12-06</a><a class="glass" href="2026-12-05.html">2026-12-05</a><a class="glass" href="2026-12-04.html">2026-12-04</a><a class="glass" href="2026-12-03.html">2026-12-03</a><a class="glass" href="2026-12-02.html">2026-12-02</a><a class="glass" href="2026-11-30.html">2026-11-30</a><a class="glass" href="2026-11-29.html">2026-11-29</a><a class="glass" href="2026-11-28.html">2026-11-28</a><a class="glass" href="2026-11-27.html">2026-11-27</a><a class="glass" href="2026-11-26.html">2026-11-26</a><a class="glass" href="2026-11-25.html">2026-11-25</a><a class="glass" href="2026-11-24.html">2026-11-24</a><a class="glass" href="2026-11-23.html">2026-11-23</a><a class="glass" href="2026-11-22.html">2026-11-22</a><a class="glass" href="2026-11-21.html">2026-11-21</a><a class="glass" href="2026-11-20.html">2026-11-20</a><a class="glass" href="2026-11-18.html">2026-11-18</a><a class="glass" href="2026-11-17.html">2026-11-17</a><a class="glass" href="2026-11-16.html">2026-11-16</a><a class="glass" href="2026-11-15.html">2026-11-15</a><a class="glass" href="2026-11-14.html">2026-11-14</a><a class="glass" href="2026-11-13.html">2026-11-13</a><a class="glass" href="2026-11-12.html">2026-11-12</a><a class="glass" href="2026-11-11.html">2026-11-11</a><a class="glass" href="2026-11-10.html">2026-11-10</a><a class="glass" href="2026-11-09.html">2026-11-09</a><a class="glass" href="2026-11-08.html">2026-11-08</a><a class="glass" href="2026-11-07.html">2026-11-07</a><a class="glass" href="2026-11-05.html">2026-11-05</a><a class="glass" href="2026-11-04.html">2026-11-04</a><a class="glass" href="2026-11-03.html">2026-11-03</a><a class="glass" href="2026-11-02.html">2026-11-02</a><a class="glass" href="2026-11-01.html">2026-11-01</a><a class="glass" href="2026-10-31.html">2026-10-31</a><a class="glass" href="2026-10-30.html">2026-10-30</a><a class="glass" href="2026-10-29.html">2026-10-29</a><a class="glass" href="2026-10-28.html">2026-10-28</a><a class="glass" href="2026-10-27.html">2026-10-27</a><a class="glass" href="2026-10-26.html">2026-10-26</a><a class="glass" href="2026-10-25.html">2026-10-25</a><a class="glass" href="2026-10-24.html">2026-10-24</a><a class="glass" href="2026-10-23.html">2026-10-23</a><a class="glass" href="2026-10-22.html">2026-10-22</a><a class="glass" href="2026-10-21.html">2026-10-21</a><a class="glass" href="2026-10-20.html">2026-10-20</a><a class="glass" href="2026-10-19.html">2026-10-19</a><a class="glass" href="2026-10-18.html">2026-10-18</a><a class="glass" href="2026-10-17.html">2026-10-17</a><a class="glass" href="2026-10-16.html">2026-10-16</a><a class="glass" href="2026-10-15.html">2026-10-15</a><a class="glass" href="2026-10-14.html">2026-10-14</a><a class="glass" href="2026-10-13.html">2026-10-13</a><a class="glass" href="2026-10-12.html">2026-10-12</a><a class="glass" href="2026-10-11.html">2026-10-11</a><a class="glass" href="2026-10-10.html">2026-10-10</a><a class="glass" href="2026-10-09.html">2026-10-09</a><a class="glass" href="2026-10-08.html">2026-10-08</a><a class="glass" href="2026-10-07.html">2026-10-07</a><a class="glass" href="2026-10-06.html">2026-10-06</a><a class="glass" href="2026-10-05.html">2026-10-05</a><a class="glass" href="2026-10-04.html">2026-10-04</a><a class="glass" href="2026-10-03.html">2026-10-03</a><a class="glass" href="2026-10-02.html">2026-10-02</a><a class="glass" href="2026-10-01.html">2026-10-01</a><a class="glass" href="2026-09-30.html">2026-09-30</a><a class="glass" href="2026-09-29.html">2026-09-29</a><a class="glass" href="2026-09-28.html">2026-09-28</a><a class="glass" href="2026-09-27.html">2026-09-27</a><a class="glass" href="2026-09-26.html">2026-09-26</a><a class="glass" href="2026-09-25.html">2026-09-25</a><a class="glass" href="2026-09-24.html">2026-09-24</a><a class="glass" href="2026-09-23.html">2026-09-23</a><a class="glass" href="2026-09-22.html">2026-09-22</a></div>
+    <summary class="more">전체 목록 75건</summary>
+    <div class="dates"><a class="glass" href="2026-12-08.html">2026-12-08</a><a class="glass" href="2026-12-07.html">2026-12-07</a><a class="glass" href="2026-12-06.html">2026-12-06</a><a class="glass" href="2026-12-05.html">2026-12-05</a><a class="glass" href="2026-12-04.html">2026-12-04</a><a class="glass" href="2026-12-03.html">2026-12-03</a><a class="glass" href="2026-12-02.html">2026-12-02</a><a class="glass" href="2026-11-30.html">2026-11-30</a><a class="glass" href="2026-11-29.html">2026-11-29</a><a class="glass" href="2026-11-28.html">2026-11-28</a><a class="glass" href="2026-11-27.html">2026-11-27</a><a class="glass" href="2026-11-26.html">2026-11-26</a><a class="glass" href="2026-11-25.html">2026-11-25</a><a class="glass" href="2026-11-24.html">2026-11-24</a><a class="glass" href="2026-11-23.html">2026-11-23</a><a class="glass" href="2026-11-22.html">2026-11-22</a><a class="glass" href="2026-11-21.html">2026-11-21</a><a class="glass" href="2026-11-20.html">2026-11-20</a><a class="glass" href="2026-11-18.html">2026-11-18</a><a class="glass" href="2026-11-17.html">2026-11-17</a><a class="glass" href="2026-11-16.html">2026-11-16</a><a class="glass" href="2026-11-15.html">2026-11-15</a><a class="glass" href="2026-11-14.html">2026-11-14</a><a class="glass" href="2026-11-13.html">2026-11-13</a><a class="glass" href="2026-11-12.html">2026-11-12</a><a class="glass" href="2026-11-11.html">2026-11-11</a><a class="glass" href="2026-11-10.html">2026-11-10</a><a class="glass" href="2026-11-09.html">2026-11-09</a><a class="glass" href="2026-11-08.html">2026-11-08</a><a class="glass" href="2026-11-07.html">2026-11-07</a><a class="glass" href="2026-11-05.html">2026-11-05</a><a class="glass" href="2026-11-04.html">2026-11-04</a><a class="glass" href="2026-11-03.html">2026-11-03</a><a class="glass" href="2026-11-02.html">2026-11-02</a><a class="glass" href="2026-11-01.html">2026-11-01</a><a class="glass" href="2026-10-31.html">2026-10-31</a><a class="glass" href="2026-10-30.html">2026-10-30</a><a class="glass" href="2026-10-29.html">2026-10-29</a><a class="glass" href="2026-10-28.html">2026-10-28</a><a class="glass" href="2026-10-27.html">2026-10-27</a><a class="glass" href="2026-10-26.html">2026-10-26</a><a class="glass" href="2026-10-25.html">2026-10-25</a><a class="glass" href="2026-10-24.html">2026-10-24</a><a class="glass" href="2026-10-23.html">2026-10-23</a><a class="glass" href="2026-10-22.html">2026-10-22</a><a class="glass" href="2026-10-21.html">2026-10-21</a><a class="glass" href="2026-10-20.html">2026-10-20</a><a class="glass" href="2026-10-19.html">2026-10-19</a><a class="glass" href="2026-10-18.html">2026-10-18</a><a class="glass" href="2026-10-17.html">2026-10-17</a><a class="glass" href="2026-10-16.html">2026-10-16</a><a class="glass" href="2026-10-15.html">2026-10-15</a><a class="glass" href="2026-10-14.html">2026-10-14</a><a class="glass" href="2026-10-13.html">2026-10-13</a><a class="glass" href="2026-10-12.html">2026-10-12</a><a class="glass" href="2026-10-11.html">2026-10-11</a><a class="glass" href="2026-10-10.html">2026-10-10</a><a class="glass" href="2026-10-09.html">2026-10-09</a><a class="glass" href="2026-10-08.html">2026-10-08</a><a class="glass" href="2026-10-07.html">2026-10-07</a><a class="glass" href="2026-10-06.html">2026-10-06</a><a class="glass" href="2026-10-05.html">2026-10-05</a><a class="glass" href="2026-10-04.html">2026-10-04</a><a class="glass" href="2026-10-03.html">2026-10-03</a><a class="glass" href="2026-10-02.html">2026-10-02</a><a class="glass" href="2026-10-01.html">2026-10-01</a><a class="glass" href="2026-09-30.html">2026-09-30</a><a class="glass" href="2026-09-29.html">2026-09-29</a><a class="glass" href="2026-09-28.html">2026-09-28</a><a class="glass" href="2026-09-27.html">2026-09-27</a><a class="glass" href="2026-09-26.html">2026-09-26</a><a class="glass" href="2026-09-25.html">2026-09-25</a><a class="glass" href="2026-09-24.html">2026-09-24</a><a class="glass" href="2026-09-23.html">2026-09-23</a><a class="glass" href="2026-09-22.html">2026-09-22</a></div>
   </details>
   <script>
-const DATES = ["2026-12-07", "2026-12-06", "2026-12-05", "2026-12-04", "2026-12-03", "2026-12-02", "2026-11-30", "2026-11-29", "2026-11-28", "2026-11-27", "2026-11-26", "2026-11-25", "2026-11-24", "2026-11-23", "2026-11-22", "2026-11-21", "2026-11-20", "2026-11-18", "2026-11-17", "2026-11-16", "2026-11-15", "2026-11-14", "2026-11-13", "2026-11-12", "2026-11-11", "2026-11-10", "2026-11-09", "2026-11-08", "2026-11-07", "2026-11-05", "2026-11-04", "2026-11-03", "2026-11-02", "2026-11-01", "2026-10-31", "2026-10-30", "2026-10-29", "2026-10-28", "2026-10-27", "2026-10-26", "2026-10-25", "2026-10-24", "2026-10-23", "2026-10-22", "2026-10-21", "2026-10-20", "2026-10-19", "2026-10-18", "2026-10-17", "2026-10-16", "2026-10-15", "2026-10-14", "2026-10-13", "2026-10-12", "2026-10-11", "2026-10-10", "2026-10-09", "2026-10-08", "2026-10-07", "2026-10-06", "2026-10-05", "2026-10-04", "2026-10-03", "2026-10-02", "2026-10-01", "2026-09-30", "2026-09-29", "2026-09-28", "2026-09-27", "2026-09-26", "2026-09-25", "2026-09-24", "2026-09-23", "2026-09-22"];
+const DATES = ["2026-12-08", "2026-12-07", "2026-12-06", "2026-12-05", "2026-12-04", "2026-12-03", "2026-12-02", "2026-11-30", "2026-11-29", "2026-11-28", "2026-11-27", "2026-11-26", "2026-11-25", "2026-11-24", "2026-11-23", "2026-11-22", "2026-11-21", "2026-11-20", "2026-11-18", "2026-11-17", "2026-11-16", "2026-11-15", "2026-11-14", "2026-11-13", "2026-11-12", "2026-11-11", "2026-11-10", "2026-11-09", "2026-11-08", "2026-11-07", "2026-11-05", "2026-11-04", "2026-11-03", "2026-11-02", "2026-11-01", "2026-10-31", "2026-10-30", "2026-10-29", "2026-10-28", "2026-10-27", "2026-10-26", "2026-10-25", "2026-10-24", "2026-10-23", "2026-10-22", "2026-10-21", "2026-10-20", "2026-10-19", "2026-10-18", "2026-10-17", "2026-10-16", "2026-10-15", "2026-10-14", "2026-10-13", "2026-10-12", "2026-10-11", "2026-10-10", "2026-10-09", "2026-10-08", "2026-10-07", "2026-10-06", "2026-10-05", "2026-10-04", "2026-10-03", "2026-10-02", "2026-10-01", "2026-09-30", "2026-09-29", "2026-09-28", "2026-09-27", "2026-09-26", "2026-09-25", "2026-09-24", "2026-09-23", "2026-09-22"];
 const SET   = new Set(DATES);
 let cur;
 const pad = n => String(n).padStart(2, '0');
