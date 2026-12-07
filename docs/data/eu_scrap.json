@@ -1,8 +1,16 @@
 {
  "scrap_ins_eu": {
-  "eur": 72.5,
-  "date": "2026-10-15",
-  "source": "SMM 뉴스: European APT Prices Decline, Market Lacks Transaction Guidance Amid Scarce Activ",
-  "url": "https://news.metal.com/newscontent/104160184-european-apt-prices-decline-market-lacks-transaction-guidance-amid-scarce-activity"
+  "eur": 78.0,
+  "date": "2026-11-26",
+  "how": "뉴스",
+  "source": "SMM 뉴스: APT sentiment lags behind the rally [European Tungsten Market Weekly Review]",
+  "url": "https://news.metal.com/newscontent/77M76DATNPSSTRSPQV4LDBD2DLOISEXFVVVWEJY-apt-sentiment-lags-behind-the-rally-scrap-stockpiling-before-the-holiday-pushes-up-prices-european-tungsten-market-weekly-review"
+ },
+ "scrap_slg_eu": {
+  "eur": 36.0,
+  "date": "2026-12-05",
+  "how": "매입상",
+  "source": "vhm-hartmetall.de €32~40/kg",
+  "url": "https://www.vhm-hartmetall.de/aktueller-hartmetall-preis"
  }
 }

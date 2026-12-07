@@ -4,8 +4,8 @@ BRDB(배터리 재활용) 파이프라인을 텅스텐 리사이클링용으로 
 
 BRDB와 달라진 핵심
   1) 최종 제품 = WO3(산화텅스텐). 선물이 없어 콘탱고/백워데이션 대신
-     '목표 원가 상한'을 매일 산출한다.
-       목표 원가 상한 = WO3 판매가 − 원료 매입가 − 요구 마진
+     '목표 가공비'를 매일 산출한다.
+       목표 가공비 = WO3 판매가 − 원료 매입가 − 요구 마진
        원료 매입가    = 원료 시세 × (WO3 1kg에 필요한 원료 kg)
                       = 원료 시세 × 0.7930 ÷ (원료 W함량 × 회수율)
      시장별로 따로 계산한다 — 그 시장의 원료를 사서 그 시장에 판다.
@@ -122,12 +122,19 @@ SPOT_TARGETS = [
      "novat": True, "eur": True, "manual": True,
      # 신규 품목이라 옛 사이트(www-old)에 없고 새 사이트는 로그인/500 오류.
      # 고시 페이지는 건너뛰고 아래 순서로 구한다.
-     #   ① SMM 무료 주간 뉴스 'Tungsten Express' 본문에서 유럽 폐 카바이드 가격 추출
-     #      (기사 찾기: SMM RSS + 구글뉴스 검색)
+     #   ① SMM 무료 유럽 주간 기사 본문에서 유럽 폐 인서트 가격 추출
+     #      (기사 찾기: SMM 검색·목록 페이지 + RSS + 구글뉴스)
      #   ② ①에서 마지막으로 찾은 값 (docs/data/eu_scrap.json)
      #   ③ manual_prices.json 수동값          — ②·③ 중 날짜가 최신인 것
      "skip_page": True,
      "url": "https://www.metal.com/tungsten/202602030003"},
+    {"key": "scrap_slg_eu","name": "연삭 슬러지 (독일 매입상)", "name_en": "Hartmetallschlamm, vhm-hartmetall.de",
+     "pid": "", "unit": "USD/kg",    "w": 0.6344, "lo": 2,     "hi": 1_000,   "grp": "원료",
+     # 서방 슬러지는 공식 고시가 없어 독일 매입상 공개 매입가(범위 중간값)를 참고로 쓴다.
+     # 소량 매입가라 톤 단위 조달가와 다르다. W 함량은 SMM 슬러지 규격 WO3 80% 가정.
+     "novat": True, "eur": True, "manual": True, "skip_page": True, "dealer": True,
+     "ref": "소량 매입가 · WO3 80% 가정", "src_name": "독일 vhm-hartmetall",
+     "url": "https://www.vhm-hartmetall.de/aktueller-hartmetall-preis"},
     {"key": "scrap_ball", "name": "폐 볼치",           "name_en": "Waste Ball Teeth",
      "pid": "202511190007", "unit": "USD/kg",    "w": 0.845,  "lo": 2,     "hi": 1_000,   "grp": "원료"},
     {"key": "conc65",     "name": "흑중석 정광 65%",   "name_en": "Wolframite Concentrate 65%",
@@ -140,7 +147,7 @@ SPOT_TARGETS = [
 ]
 
 # ------------------------------------------------------------
-# 목표 원가 상한 — 전제값 (잠정)
+# 목표 가공비 — 전제값 (잠정)
 # ------------------------------------------------------------
 # ※ repo 가 public 이다. 여기에는 '문헌·가정치'만 둔다.
 #    사내 실측 회수율·가공비·마진 기준이 확정되면 public repo 에 올리지 말고
@@ -152,9 +159,9 @@ TARGET_COST = {
     "west_conc_payable": 0.80,
     # 원료별 시장 매핑: (표시명, 중국 원료 key, 서방 원료 key, W함량, 비고)
     #   서방 정광은 시세 페이지가 없어 'conc_west' = 로테르담 APT × 지불률로 만든다.
-    #   서방 슬러지는 고시 시세가 없다.
+    #   서방 슬러지는 고시 시세가 없어 독일 매입상 공개가(참고용)를 쓴다.
     "feeds": [
-        ("연삭 슬러지",     "scrap_sludge", None,           None,   "WO3 1%당 단가 고시 — 함량 가정 불필요"),
+        ("연삭 슬러지",     "scrap_sludge", "scrap_slg_eu", None,   "중국은 WO3 1%당 단가 고시 · 서방은 매입상 공개가"),
         ("폐 인서트",       "scrap_cnc",    "scrap_ins_eu", 0.80,   "W 80% 가정 (실거래는 분석치 정산)"),
         ("흑중석 정광 65%", "conc65",       "conc_west",    0.5154, "WO3 65% → W 51.5%"),
     ],
@@ -984,7 +991,8 @@ def _eur_row(t: dict, eur: float, date_str: str, how: str, src: str) -> dict:
             "usd_kg_w": usd / t["w"] if t.get("w") else None,
             "change_pct": "N/A", "per_wo3": False, "eur_orig": eur,
             "basis": f"{dt.month:02d}.{dt.day:02d} {how}", "delayed": lag >= MANUAL_STALE_DAYS,
-            "manual": how != "고시", "manual_src": src, "status": "OK"}
+            "manual": how != "고시", "manual_src": src, "status": "OK",
+            "ref": t.get("ref"), "src_name": t.get("src_name")}
 
 
 def _load_json(path: str) -> dict:
@@ -1000,7 +1008,7 @@ def _manual_price(t: dict) -> dict | None:
     cands = []
     c = _load_json(EU_CACHE).get(t["key"])
     if c and c.get("eur"):
-        cands.append((c["date"], c["eur"], "뉴스", c.get("source", "")))
+        cands.append((c["date"], c["eur"], c.get("how", "뉴스"), c.get("source", "")))
     mn = _load_json(MANUAL_JSON).get(t["key"])
     if mn and mn.get("eur"):
         cands.append((mn["date"], mn["eur"], "수동", mn.get("source", "")))
@@ -1010,57 +1018,116 @@ def _manual_price(t: dict) -> dict | None:
     return _eur_row(t, eur, d, how, src)
 
 
-# 'European scrap carbide blades at €97.5/kg', 'inserts in Europe … €65-85/kg' 등
+def _save_eu_cache(key: str, eur: float, d: str, how: str, src: str, url: str) -> bool:
+    """더 최신 값이 이미 있으면 덮어쓰지 않는다 (검색이 옛 기사만 줄 때 역행 방지)."""
+    cache = _load_json(EU_CACHE)
+    if (cache.get(key) or {}).get("date", "") > d:
+        return False
+    cache[key] = {"eur": eur, "date": d, "how": how, "source": src, "url": url}
+    os.makedirs(os.path.dirname(EU_CACHE), exist_ok=True)
+    with open(EU_CACHE, "w", encoding="utf-8") as f:
+        json.dump(cache, f, ensure_ascii=False, indent=1)
+    return True
+
+
+# 'European scrap carbide blades at €97.5/kg', 'inserts in Europe … €65-85/kg',
+# 'scrap tungsten alloy inserts were quoted lower at €50-80/kg, averaging €65/kg' 등.
+# 인도는 $, 중국은 위안으로 고시해서 인서트·블레이드 뒤의 €/kg 는 유럽 가격이다.
+_EU_PRICE = r"€\s*(\d+(?:\.\d+)?)(?:\s*[-–~]\s*€?\s*(\d+(?:\.\d+)?))?\s*/\s*kg"
 _EU_NEWS_RE = [
-    re.compile(r"Europe\w*[^.€]{0,120}?(?:insert|blade)s?[^.€]{0,80}?€\s*([\d.]+)"
-               r"(?:\s*[-–~]\s*€?\s*([\d.]+))?\s*/\s*kg", re.I),
-    re.compile(r"(?:insert|blade)s?[^.€]{0,80}?Europe\w*[^.€]{0,80}?€\s*([\d.]+)"
-               r"(?:\s*[-–~]\s*€?\s*([\d.]+))?\s*/\s*kg", re.I),
+    re.compile(r"(?:insert|blade)s?\b[^.€$;]{0,90}?" + _EU_PRICE, re.I),
+    re.compile(r"Europe\w*[^.€$;]{0,120}?(?:insert|blade)s?\b[^.€$;]{0,80}?" + _EU_PRICE, re.I),
 ]
+_EU_AVG_RE = re.compile(r"[^€$;.]{0,40}?averag\w*[^€$;.]{0,30}?€\s*(\d+(?:\.\d+)?)", re.I)
+_EU_WEEKLY = ("european tungsten market weekly", "tungsten express")
+_EU_SEARCH = ("https://www.metal.com/search?keyword=European%20Tungsten%20Market%20Weekly%20Review"
+              "&type=news")
+
+
+def _parse_eu_insert(text: str) -> float | None:
+    """기사 본문 → 유럽 폐 인서트 €/kg. 평균을 밝혔으면 평균, 아니면 범위 중간값."""
+    for rx in _EU_NEWS_RE:
+        for m in rx.finditer(text):
+            lo = float(m.group(1)); hi = float(m.group(2)) if m.group(2) else lo
+            eur = (lo + hi) / 2
+            av = _EU_AVG_RE.match(text, m.end())
+            if av and lo <= float(av.group(1)) <= hi:
+                eur = float(av.group(1))
+            if 20 < eur < 500:
+                return eur
+    return None
+
+
+def _article_only(text: str, title: str) -> str:
+    """관련 기사 목록에 다른 주 가격이 섞여 있어 본문만 남긴다."""
+    i = max(text.find(title[:40]), 0) if title else 0
+    body = text[i:]
+    ends = [k for k in (body.find(x, 300) for x in ("Related News", "Read More", "You may be interested")) if k > 0]
+    return body[:min(ends)] if ends else body
 
 
 async def _scrape_eu_news(page, t: dict) -> dict | None:
-    """SMM RSS 에서 텅스텐 기사를 골라 본문에서 유럽 인서트 가격을 찾는다.
-    찾으면 EU_CACHE 에 저장해 다음 실행(기사가 RSS 에서 밀려난 뒤)에도 쓴다."""
+    """SMM 유럽 주간 기사 본문에서 유럽 인서트 가격을 찾는다.
+    기사 찾기: SMM 검색·목록 페이지 + RSS(2026-12-03부터 빈 목록) + 구글뉴스.
+    찾으면 EU_CACHE 에 저장해 다음 실행에도 쓴다."""
+    cands = {}                                   # 제목 앞부분 → (주간기사 여부, 날짜, 링크, 제목)
+
+    def add(pub, link, title, blob=""):
+        low = (title + " " + blob).lower()
+        if "tungsten" not in low or not ("europe" in low or "scrap" in low):
+            return
+        if not link or (now_kst().replace(tzinfo=None) - pub).days > 21:
+            return
+        k = re.sub(r"\W+", "", title.lower())[:50]
+        if k not in cands or "news.google.com" in cands[k][2]:
+            cands[k] = (any(w in low for w in _EU_WEEKLY), pub, link, title)
+
+    n0 = []
+    for url in (_EU_SEARCH, SMM_WEB_PAGES[0]):
+        try:
+            await page.goto(url, wait_until="domcontentloaded", timeout=30000)
+            await page.wait_for_selector('a[href*="/newscontent/"]', timeout=12000)
+            await page.wait_for_timeout(1500)
+            for it in await page.evaluate(_SMM_WEB_JS):
+                pub = _parse_smm_web_date(it["date"], datetime.utcnow())
+                if pub:
+                    add(pub, it["href"], it["title"], it["text"])
+        except Exception as e:
+            print(f"(목록 실패 {type(e).__name__})", end=" ")
+        n0.append(len(cands))
+
     try:
         r = requests.get(SMM_RSS_URL, timeout=15, headers={"User-Agent": BROWSER_UA})
-        root = ET.fromstring(r.content)
-    except Exception as e:
-        print(f"      뉴스 RSS 실패({e})", end=" ")
-        return None
-    cands = []
-    for item in root.findall(".//item"):
-        title = (item.findtext("title") or "")
-        desc  = (item.findtext("description") or "")[:600]
-        blob  = (title + " " + desc).lower()
-        if "tungsten" in blob and ("europe" in blob or "scrap" in blob):
+        for item in ET.fromstring(r.content).findall(".//item"):
             try:
                 pub = datetime.strptime((item.findtext("pubDate") or "").strip(),
                                         "%H:%M:%S %b %d, %Y")
             except Exception:
-                pub = now_kst()
-            cands.append((pub, (item.findtext("link") or "").strip(), title))
+                continue
+            add(pub, (item.findtext("link") or "").strip(), item.findtext("title") or "",
+                (item.findtext("description") or "")[:600])
+    except Exception as e:
+        print(f"(RSS 실패 {type(e).__name__})", end=" ")
+    n0.append(len(cands))
 
-    # SMM RSS 는 최신 100건뿐이라 주간 기사가 자주 밀려난다 → 구글뉴스로 보강
     try:
-        gq = urllib.parse.quote('"Tungsten Express" European scrap site:news.metal.com')
+        gq = urllib.parse.quote('("European Tungsten Market Weekly Review" OR "Tungsten Express") '
+                                'site:news.metal.com when:21d')
         g = requests.get(f"https://news.google.com/rss/search?q={gq}&hl=en-US&gl=US&ceid=US:en",
                          timeout=15, headers={"User-Agent": BROWSER_UA})
-        for item in ET.fromstring(g.content).findall(".//item")[:10]:
+        for item in ET.fromstring(g.content).findall(".//item")[:15]:
             try:
                 pub = datetime.strptime((item.findtext("pubDate") or "")[:25].strip(),
                                         "%a, %d %b %Y %H:%M:%S")
             except Exception:
                 continue
-            if (now_kst() - pub).days > 21:
-                continue
-            cands.append((pub, (item.findtext("link") or "").strip(),
-                          (item.findtext("title") or "")))
+            add(pub, (item.findtext("link") or "").strip(), item.findtext("title") or "", "scrap")
     except Exception as e:
-        print(f"      구글뉴스 실패({e})", end=" ")
+        print(f"(구글뉴스 실패 {type(e).__name__})", end=" ")
+    n0.append(len(cands))
 
-    print(f"후보 {len(cands)}건", end=" ", flush=True)
-    for pub, link, title in sorted(cands, reverse=True)[:5]:
+    print(f"후보 누적(검색/목록/RSS/구글) {'/'.join(map(str, n0))}건", end=" ", flush=True)
+    for _, pub, link, title in sorted(cands.values(), key=lambda x: x[:2], reverse=True)[:6]:
         try:
             if "news.google.com" in link:
                 link = await get_real_url(page, link)
@@ -1068,25 +1135,51 @@ async def _scrape_eu_news(page, t: dict) -> dict | None:
                     continue
             await page.goto(link, wait_until="domcontentloaded", timeout=30000)
             await page.wait_for_timeout(2000)
-            text = await page.inner_text("body")
+            text = _article_only(await page.inner_text("body"), title)
         except Exception:
             continue
-        for rx in _EU_NEWS_RE:
-            m = rx.search(text)
-            if m:
-                lo = float(m.group(1)); hi = float(m.group(2)) if m.group(2) else lo
-                eur = (lo + hi) / 2
-                if not (20 < eur < 500):
-                    continue
-                d = pub.strftime("%Y-%m-%d")
-                src = f"SMM 뉴스: {title[:80]}"
-                cache = _load_json(EU_CACHE)
-                cache[t["key"]] = {"eur": eur, "date": d, "source": src, "url": link}
-                os.makedirs(os.path.dirname(EU_CACHE), exist_ok=True)
-                with open(EU_CACHE, "w", encoding="utf-8") as f:
-                    json.dump(cache, f, ensure_ascii=False, indent=1)
-                return _eur_row(t, eur, d, "뉴스", src)
+        eur = _parse_eu_insert(text)
+        print(f"\n      [{pub:%m.%d}] {title[:60]} → {f'€{eur:g}' if eur else '가격 없음'}", end=" ")
+        if eur:
+            d, src = pub.strftime("%Y-%m-%d"), f"SMM 뉴스: {title[:80]}"
+            return _eur_row(t, eur, d, "뉴스", src) if _save_eu_cache(
+                t["key"], eur, d, "뉴스", src, link) else None
     return None
+
+
+_SLG_RE = re.compile(r"(\d{1,3},\d{2})\s*(?:€\s*)?[-–—]\s*(\d{1,3},\d{2})\s*€\s*/\s*kg", re.I)
+
+
+def _parse_dealer_sludge(text: str) -> tuple | None:
+    """vhm-hartmetall 가격 페이지 → (하한, 상한, 기준일). 슬러지(schlamm) 주변 범위만 인정."""
+    ds = re.search(r"Stand:\s*(\d{2})\.(\d{2})\.(\d{4})", text)
+    if not ds:
+        return None
+    for m in _SLG_RE.finditer(text):
+        if "schlamm" in text[max(0, m.start() - 250):m.end() + 150].lower():
+            lo, hi = (float(x.replace(",", ".")) for x in m.groups())
+            if 2 < lo <= hi < 500:
+                return lo, hi, f"{ds.group(3)}-{ds.group(2)}-{ds.group(1)}"
+    return None
+
+
+async def _scrape_dealer(page, t: dict) -> dict | None:
+    """독일 매입상 공개 매입가 (슬러지)."""
+    try:
+        await page.goto(t["url"], wait_until="domcontentloaded", timeout=30000)
+        await page.wait_for_timeout(2000)
+        text = await page.evaluate("document.body.textContent")      # 접힌 영역 포함
+    except Exception as e:
+        print(f"(접속 실패 {type(e).__name__})", end=" ")
+        return None
+    got = _parse_dealer_sludge(re.sub(r"\s+", " ", text))
+    if not got:
+        print("(가격 파싱 실패)", end=" ")
+        return None
+    lo, hi, d = got
+    src = f"vhm-hartmetall.de €{lo:g}~{hi:g}/kg"
+    _save_eu_cache(t["key"], (lo + hi) / 2, d, "매입상", src, t["url"])
+    return _eur_row(t, (lo + hi) / 2, d, "매입상", src)
 
 
 async def scrape_prices() -> dict:
@@ -1104,7 +1197,9 @@ async def scrape_prices() -> dict:
             # (첫 실행에서 황산코발트+목록페이지가 10분을 잡아먹었다)
             try:
                 if t.get("skip_page"):
-                    r = {"key": t["key"], "status": "ERROR: 고시 페이지 접근 불가(로그인)"}
+                    r = {"key": t["key"], "name": t["name"], "name_en": t["name_en"],
+                         "unit": t["unit"], "grp": t["grp"], "w": t.get("w"),
+                         "status": "ERROR: 고시 페이지 없음"}
                 else:
                     r = await asyncio.wait_for(_scrape_detail(page, t), timeout=75)
             except asyncio.TimeoutError:
@@ -1112,10 +1207,12 @@ async def scrape_prices() -> dict:
                      "unit": t["unit"], "grp": t["grp"], "w": t.get("w"),
                      "status": "ERROR: 타임아웃(75초)"}
             if r["status"] != "OK" and t.get("manual"):
-                print(f"! {r['status']} → 뉴스 탐색", end=" ", flush=True)
+                fn = _scrape_dealer if t.get("dealer") else _scrape_eu_news
+                print("매입상 페이지" if t.get("dealer") else "뉴스 탐색", end=" ", flush=True)
                 try:
-                    mr = await asyncio.wait_for(_scrape_eu_news(page, t), timeout=90)
-                except asyncio.TimeoutError:
+                    mr = await asyncio.wait_for(fn(page, t), timeout=180)
+                except Exception as e:                  # 실패하면 마지막 저장값으로
+                    print(f"(실패 {type(e).__name__})", end=" ")
                     mr = None
                 if not mr:
                     mr = _manual_price(t)
@@ -1139,17 +1236,19 @@ async def scrape_prices() -> dict:
 
 
 # ============================================================
-# 스프레드 · 목표 원가 상한 — 선물이 없으니 이걸로 대체
+# 스프레드 · 목표 가공비 — 선물이 없으니 이걸로 대체
 # ============================================================
 def compute_target_cost(m: dict) -> dict | None:
-    """목표 원가 상한 ($/kg-WO3) = 판매가 − 원료 매입가 − 판매가×마진
+    """목표 가공비 ($/kg-WO3) = 판매가 − 원료 매입가 − 판매가×마진
 
     시장별로 따로 계산한다 — 그 시장에서 원료를 사서 그 시장에 판다.
       중국 내수 : 원료 = SMM 중국 시세        / 판매 = SMM 중국 WO3
       서방      : 원료 = 유럽 스크랩 시세,
                          정광은 로테르담 APT × 지불률(75~85%, 중간값 80%)
                   판매 = 로테르담 APT를 함유 W 기준으로 바꾼 뒤
-                         중국 시장의 WO3/APT 프리미엄을 적용 (서방 WO3 고시가 없음)
+                         중국 시장의 WO3 − APT 가격 차이($/kg-WO3)를 더한다.
+                         (서방 WO3 고시가 없음. 이 차이는 APT→WO3 가공비 성격이라
+                          비율로 곱하면 서방 고가에 비례해 부풀려진다)
 
     원료 매입가 (제품 WO3 1kg당)
       kg 단가 원료   : 단가 × 0.7930 ÷ (W함량 × 회수율)
@@ -1165,22 +1264,22 @@ def compute_target_cost(m: dict) -> dict | None:
     payable = TARGET_COST["west_conc_payable"]
 
     cn_sale = wo3_t / 1000.0
+    # 함유 WO3 1kg 기준: APT 1t = 885kg-WO3, 1 mtu = 10kg-WO3
     west_sale, prem = None, None
     if rott_mtu:
-        apt_w = 0.885 * W_IN_WO3
-        rott_per_kgw = rott_mtu * MTU_PER_T / 1000.0 / apt_w
-        prem = ((cn_sale / W_IN_WO3) / (apt_cn_t / 1000.0 / apt_w)) if apt_cn_t else 1.0
-        west_sale = rott_per_kgw * prem * W_IN_WO3
+        prem = cn_sale - apt_cn_t / 885.0 if apt_cn_t else 0.0
+        west_sale = rott_mtu / 10.0 + prem
 
     markets = [
         {"id": "cn",   "label": "중국 내수", "sale": cn_sale,
          "sale_note": "SMM 중국 WO3"},
         {"id": "west", "label": "서방",      "sale": west_sale,
-         "sale_note": "로테르담 APT 환산" + (f" × 프리미엄 {prem:.3f}" if prem else "")},
+         "sale_note": "로테르담 APT 환산" + (f" {prem:+.2f}" if prem else "")},
     ]
 
     def cell(key, w, sale):
         """원료 1종 × 시장 1곳."""
+        ref = False                                     # 참고용 원료가 (배지에서 제외)
         if sale is None:
             return {"ok": False, "why": "판매가 없음"}
         if key is None:
@@ -1191,6 +1290,7 @@ def compute_target_cost(m: dict) -> dict | None:
             px = rott_mtu / 10.0 * payable              # 함유 WO3 1kg 가격
             feed = px / rec
             src = f"로테르담 APT ${rott_mtu:,.0f}/mtu × {payable*100:.0f}%"
+            stale = ""                                  # 판매가와 같은 시세라 시점 차이가 없다
             desc = f"WO3 {1/rec:.2f}kg × ${px:,.2f}"
         else:
             r = m.get(key)
@@ -1202,15 +1302,20 @@ def compute_target_cost(m: dict) -> dict | None:
                 desc = f"WO3 {1/rec:.2f}kg × ${px:,.2f}"
             else:
                 px = r["usd_excl"] / 1000.0 if r["unit"] in ("USD/t", "USD/std t") else r["usd_excl"]
-                need = W_IN_WO3 / (w * rec)
+                need = W_IN_WO3 / ((w or r["w"]) * rec)
                 feed = need * px
                 desc = f"{need:.2f}kg × ${px:,.2f}"
-            src = "SMM " + r["name"]
+            src = r.get("src_name") or "SMM " + r["name"]
+            stale = f"원료가 {r.get('basis') or '기준일 불명'}" if r.get("delayed") else ""
+            if r.get("ref"):
+                ref = True
+                stale = " · ".join(x for x in (r["ref"], stale) if x)
             if r.get("eur_orig"):
                 src += f" (€{r['eur_orig']:,.2f}/kg"
                 src += f", {r['basis']})" if r.get("manual") else ")"
         cap = sale - feed - sale * mg
-        return {"ok": True, "feed_cost": feed, "desc": desc, "src": src, "cap": cap}
+        return {"ok": True, "feed_cost": feed, "margin_amt": sale * mg,
+                "desc": desc, "src": src, "cap": cap, "stale": stale, "ref": ref}
 
     rows = []
     for label, cn_key, west_key, w, note in TARGET_COST["feeds"]:
@@ -1249,7 +1354,7 @@ def compute_spreads(price_data: dict) -> dict:
             "desc": "재생 WC 분말 ÷ 신품 WC 분말 (참고)",
         }
 
-    # ③ 목표 원가 상한
+    # ③ 목표 가공비
     tc = compute_target_cost(m)
     if tc:
         out["목표원가"] = tc
@@ -1282,7 +1387,7 @@ def format_price_for_prompt(price_data: dict, usd_cny: float, spreads: dict) -> 
 
     tc = spreads.get("목표원가")
     if tc:
-        L.append(f"\n[목표 원가 상한 $/kg-WO3]  시장별(그 시장 원료 → 그 시장 판매) · "
+        L.append(f"\n[목표 가공비 $/kg-WO3]  시장별(그 시장 원료 → 그 시장 판매) · "
                  f"회수율 {tc['recovery']*100:.0f}% · 마진 {tc['margin']*100:.0f}% (잠정)")
         for mk in tc["markets"]:
             sale = f"${mk['sale']:,.2f}" if mk["sale"] else "없음"
@@ -1292,8 +1397,9 @@ def format_price_for_prompt(price_data: dict, usd_cny: float, spreads: dict) -> 
                 if not c["ok"]:
                     L.append(f"    {r['label']}: {c['why']}")
                 else:
-                    L.append(f"    {r['label']}: 원가상한 {_usd(c['cap'])} "
-                             f"(원료비 ${c['feed_cost']:,.2f}, {c['src']})")
+                    L.append(f"    {r['label']}: 목표 가공비 {_usd(c['cap'])} "
+                             f"(원료비 ${c['feed_cost']:,.2f}, {c['src']})"
+                             + (f" ※ 참고용({c['stale']})" if c["stale"] else ""))
 
     ex = price_data.get("extras") or {}
     if ex:
@@ -1340,7 +1446,8 @@ def append_price_history(price_data: dict, usd_cny: float, spreads: dict) -> lis
         "regen_ratio":  round(spreads["재생가격비"]["pct"], 2) if "재생가격비" in spreads else None,
     }
     row["scrap_ins_eu"] = g("scrap_ins_eu")
-    # 목표 원가 상한 — 원료별 × 시장별 (tc_<sludge|insert|conc>_<cn|west>)
+    row["scrap_slg_eu"] = g("scrap_slg_eu")
+    # 목표 가공비 — 원료별 × 시장별 (tc_<sludge|insert|conc>_<cn|west>)
     tc = spreads.get("목표원가")
     if tc:
         for r in tc["rows"]:
@@ -2243,9 +2350,10 @@ def _synthesize(kept: list, price_data, usd_cny) -> dict:
         spreads   = compute_spreads(price_data)
         price_sec = f"[당일 SMM 시세]\n{format_price_for_prompt(price_data, usd_cny, spreads)}\n"
         guide = """[시사점 5~7개 - 경영진이 읽는다는 전제로 작성]
-① 시세 종합 (1개, 필수): '목표 원가 상한'과 '중국-서방 배수'를 묶어 WO3 사업성 관점. 수치 인용.
-   목표 원가 상한은 잠정 전제(회수율·마진·원료 W함량)에 기반한 값임을 전제로, 수준보다
-   전일·추세 대비 변화에 집중. 원가 상한은 시장별(중국 원료→중국 판매 / 서방 원료→서방 판매)이다.
+① 시세 종합 (1개, 필수): '목표 가공비'와 '중국-서방 배수'를 묶어 WO3 사업성 관점. 수치 인용.
+   목표 가공비는 잠정 전제(회수율·마진·원료 W함량)에 기반한 값임을 전제로, 수준보다
+   전일·추세 대비 변화에 집중. 목표 가공비는 시장별(중국 원료→중국 판매 / 서방 원료→서방 판매)이다.
+   '※ 참고용' 표시가 있는 값은 원료가 기준일이 늦거나 소량 매입가라 핵심 근거로 쓰지 말고, 인용하면 괄호 안 사유를 밝힐 것.
    중국 원료를 사서 서방에 파는 조합은 수출통제로 성립하지 않으니 그런 해석을 하지 말 것.
 ② 기사 기반 (3~4개, 필수): 오늘 기사에서 직접 도출. 서플라이체인 어느 단계의 변화인지 밝힐 것.
 ③ 신규 진입 관점 (1개, 가능할 때): 진입 타이밍·설비 투자·원료 확보에 갖는 의미. 억지로 쓰지 말 것.
@@ -2554,12 +2662,14 @@ def _spread_badges(spreads: dict) -> str:
     tc = spreads.get("목표원가")
     if tc:
         for mk in tc["markets"]:
-            ok = [(r, r["cells"][mk["id"]]) for r in tc["rows"] if r["cells"][mk["id"]]["ok"]]
+            ok = [(r, r["cells"][mk["id"]]) for r in tc["rows"]
+                  if r["cells"][mk["id"]]["ok"] and not r["cells"][mk["id"]]["ref"]]
             if not ok:
                 continue
             r, c = max(ok, key=lambda x: x[1]["cap"])
-            out += badge(f"원가상한 {mk['label']}·{r['label']} {_usd(c['cap'])}/kg-WO3",
-                         "#047857" if c["cap"] > 0 else "#b91c1c")
+            out += badge(f"목표 가공비 {mk['label']}·{r['label']} {_usd(c['cap'])}/kg-WO3"
+                         + (f" ({c['stale']})" if c["stale"] else ""),
+                         "#78716c" if c["stale"] else "#047857" if c["cap"] > 0 else "#b91c1c")
     r = spreads.get("재생가격비")
     if r:
         out += badge(f"재생품 가격비 {r['pct']:.1f}%", "#475569")
@@ -2614,62 +2724,80 @@ def _price_rows(price_data: dict) -> str:
     return rows
 
 
+# 막대 색: (원료비, 요구 마진, 목표 가공비) — 기준일 지연이면 옅은 색
+_BAR_CLR   = ("#c2570c", "#4a6fd0", "#0c7a5c")
+_BAR_STALE = ("#ecc9b0", "#c5d1ef", "#b3d6cb")
+
+
+def _email_bar(sale: float, c: dict) -> str:
+    """판매가 전체를 100%로 둔 정지 막대. Outlook 때문에 표 + bgcolor 로만 그린다.
+    원료비+마진이 판매가를 넘으면(목표 가공비 음수) 판매가 안에서만 채운다."""
+    feed = min(c["feed_cost"], sale)
+    marg = min(c["margin_amt"], sale - feed)
+    parts = [(v / sale * 100, clr) for v, clr in
+             zip((feed, marg, max(c["cap"], 0)), _BAR_STALE if c["stale"] else _BAR_CLR)]
+    tds = "".join(
+        f'<td width="{p:.1f}%" height="16" bgcolor="{clr}" style="width:{p:.1f}%;height:16px;'
+        f'background-color:{clr};font-size:1px;line-height:16px;">&nbsp;</td>'
+        for p, clr in parts if p >= 0.05)
+    return (f'<table width="100%" cellpadding="0" cellspacing="0" border="0" '
+            f'style="border-collapse:collapse;table-layout:fixed;margin:7px 0 6px;"><tr>{tds}</tr></table>')
+
+
 def _spread_table(spreads: dict) -> str:
-    """목표 원가 상한 매트릭스 (원료 × 판매 시나리오) + 핵심 지표.
-    전제값을 표 바로 아래에 매번 찍는다 — 숫자만 떼어가지 못하게."""
+    """목표 가공비 정지 막대 (시장 × 원료) + 핵심 지표. 메일 전용.
+    전제값을 막대 바로 아래에 매번 찍는다 — 숫자만 떼어가지 못하게."""
     tc = spreads.get("목표원가")
     TD  = "padding:9px 12px;border-bottom:1px solid #e8edf2;font-size:12px;"
     TDR = TD + "text-align:right;"
     out = ""
 
     if tc:
-        mks = tc["markets"]
-        HD = f"{TDR}font-weight:700;color:#475569;background:#f8fafc;border-bottom:2px solid #e2e8f0;"
-        heads = "".join(
-            f'<td style="{HD}">{esc(mk["label"])}<br>'
-            f'<span style="font-weight:400;font-size:10px;color:#94a3b8;">판매 '
-            f'{("$" + format(mk["sale"], ",.2f")) if mk["sale"] else "—"}</span></td>'
-            for mk in mks)
+        legend = "&nbsp;&nbsp; ".join(
+            f'<span style="color:{clr};">&#9632;</span> {t}'
+            for t, clr in zip(("원료비", f"요구 마진 {tc['margin']*100:.0f}%", "목표 가공비"), _BAR_CLR))
         body = ""
-        for r in tc["rows"]:
-            cells = ""
-            for mk in mks:
+        for mk in tc["markets"]:
+            sale = mk["sale"]
+            body += (f'<tr><td style="{TD}background:#f8fafc;color:#475569;"><b>{esc(mk["label"])}</b>'
+                     f' · 판매가 {_usd(sale) if sale else "없음"}'
+                     f' <span style="font-size:10px;color:#64748b;">{esc(mk["sale_note"])}</span></td></tr>')
+            for r in tc["rows"]:
                 c = r["cells"][mk["id"]]
                 if not c["ok"]:
-                    cells += (f'<td style="{TDR}color:#94a3b8;font-size:11px;">'
-                              f'{esc(c["why"])}</td>')
+                    body += (f'<tr><td style="{TD}color:#64748b;">{esc(r["label"])} · '
+                             f'{esc(c["why"])}</td></tr>')
                     continue
-                clr = "#047857" if c["cap"] > 0 else "#b91c1c"
-                cells += (f'<td style="{TDR}"><b style="font-size:14px;color:{clr};">'
-                          f'{_usd(c["cap"])}</b><br>'
-                          f'<span style="color:#64748b;font-size:10px;">원료비 ${c["feed_cost"]:,.2f}'
-                          f' = {esc(c["desc"])}</span><br>'
-                          f'<span style="color:#94a3b8;font-size:10px;">{esc(c["src"])}</span></td>')
-            body += f"""
-        <tr>
-          <td style="{TD}"><b>{esc(r['label'])}</b><br>
-            <span style="color:#94a3b8;font-size:10px;">{esc(r['note'])}</span></td>
-          {cells}
-        </tr>"""
-        prem = f" · 서방 판매가 = 로테르담 APT 함유W × WO3/APT 프리미엄 {tc['prem']:.3f}" if tc.get("prem") else ""
+                clr  = "#64748b" if c["stale"] else "#047857" if c["cap"] > 0 else "#b91c1c"
+                tag  = _basis_badge(c["stale"], True) if c["stale"] else ""
+                loss = " · <b>원료비와 마진만으로 판매가 초과</b>" if c["cap"] < 0 else ""
+                body += f"""
+        <tr><td style="{TD}">
+          <table width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+            <td style="font-size:13px;font-weight:700;color:#1c1917;">{esc(r['label'])}{tag}</td>
+            <td align="right" style="text-align:right;white-space:nowrap;font-size:11px;color:#64748b;">목표 가공비
+              <b style="font-size:15px;color:{clr};">{_usd(c['cap'])}</b></td>
+          </tr></table>
+          {_email_bar(sale, c)}
+          <span style="font-size:11px;color:#475569;">판매가 {_usd(sale)} − 원료비 {_usd(c['feed_cost'])}
+            − 마진 {_usd(c['margin_amt'])}{loss}</span><br>
+          <span style="font-size:10px;color:#64748b;">원료비 = {esc(c['desc'])} · {esc(c['src'])}</span>
+        </td></tr>"""
+        prem = f" · 서방 판매가 = 로테르담 APT(함유 WO3 1kg) {tc['prem']:+.2f}(중국 WO3와 APT 가격 차이)" if tc.get("prem") else ""
         out += f"""
     <table width="100%" cellpadding="0" cellspacing="0" border="0"
            style="background:#fff;border:1px solid #e2e8f0;border-collapse:collapse;margin-top:14px;">
-      <thead>
-        <tr><td colspan="{len(mks)+1}" style="padding:10px 12px;background:#1c1917;color:#fff;
-            font-size:12px;font-weight:700;">목표 원가 상한 · $/kg-WO3 · = CAPEX+OPEX 허용 한도</td></tr>
-        <tr>
-          <td style="{TD}font-weight:700;color:#475569;background:#f8fafc;border-bottom:2px solid #e2e8f0;">원료</td>
-          {heads}
-        </tr>
-      </thead>
-      <tbody>{body}</tbody>
+      <tr><td style="padding:10px 12px;background:#1c1917;color:#fff;
+          font-size:12px;font-weight:700;">목표 가공비 · $/kg-WO3 · 이 금액 안에서 가공하면 마진 {tc['margin']*100:.0f}% 확보</td></tr>
+      <tr><td style="{TD}font-size:11px;color:#475569;">{legend}<br>
+        <span style="font-size:10px;color:#64748b;">막대 전체 = 해당 시장 판매가 100%</span></td></tr>
+      {body}
     </table>
-    <p style="margin:6px 2px 0;font-size:10px;color:#94a3b8;line-height:1.6;">
-      목표 원가 상한 = 판매가 − 원료 매입가 − 판매가×마진 · 시장별 계산(그 시장 원료를 사서 그 시장에 판매.
+    <p style="margin:6px 2px 0;font-size:10px;color:#64748b;line-height:1.6;">
+      목표 가공비 = 판매가 − 원료 매입가 − 판매가×마진 (CAPEX+OPEX 포함) · 시장별 계산(그 시장 원료를 사서 그 시장에 판매.
       중국 원료→서방 판매는 수출통제로 제외)<br>
       원료 매입가 = 원료 단가 × 0.7930 ÷ (W함량 × 회수율) · 함유 WO3 기준 원료는 WO3 1kg 가격 ÷ 회수율<br>
-      <b>잠정 전제</b> — 회수율 {tc['recovery']*100:.0f}%(문헌: 화학공정 약 97%) ·
+      <b>잠정 전제</b> · 회수율 {tc['recovery']*100:.0f}%(문헌: 화학공정 약 97%) ·
       마진 {tc['margin']*100:.0f}%(재무팀 확인 전) · 인서트 W 80%(문헌 '80% 이상', 실거래는 분석치 정산) ·
       서방 정광 지불률 {tc['payable']*100:.0f}%(서방 장기계약 75~85%){prem}</p>"""
 
@@ -2856,6 +2984,48 @@ _WEB_CSS = """
   details[open]>.more{color:var(--ink-3)}
   .fold{margin-top:12px}
 
+  /* ---- 목표 가공비 워터폴 ---- */
+  :root{--wf-feed:#c2570c;--wf-marg:#4a6fd0;--wf-cap:#0c7a5c}
+  @media (prefers-color-scheme:dark){:root{--wf-feed:#d9752e;--wf-marg:#6f8fe8;--wf-cap:#199e70}}
+  .wf{padding-bottom:16px}
+  .wf-h{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+  .wf-re{font:inherit;font-size:13px;font-weight:650;background:none;border:0;cursor:pointer;
+         flex:none;margin:8px 8px 0 0;padding:9px 12px}
+  .wf-re::after{display:none}
+  .wf-tabs{display:flex;flex-wrap:wrap;gap:6px;padding:10px 18px 14px}
+  .wf-tabs button{font:inherit;font-size:12.5px;font-weight:650;padding:7px 13px;border:0;border-radius:999px;
+         background:var(--chip-bg);color:var(--ink-2);cursor:pointer}
+  .wf-tabs button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+  .wf-r{display:grid;grid-template-columns:150px 1fr 84px;gap:14px;align-items:center;padding:0 18px;height:54px}
+  .wf-l b{display:block;font-size:13.5px;line-height:1.35}
+  .wf-l span{display:block;font-size:11px;line-height:1.35;color:var(--ink-3)}
+  .wf-t{position:relative;height:100%}
+  .wf-t i{position:absolute;top:15px;height:24px;min-width:2px;border-radius:3px;background:var(--ink-3)}
+  .wf-t u{position:absolute;top:39px;height:30px;border-left:1px dashed var(--ink-3);opacity:.6}
+  .wf-v{text-align:right;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .wf-r.feed i{background:var(--wf-feed);transform-origin:right}
+  .wf-r.marg i{background:var(--wf-marg);transform-origin:right}
+  .wf-r.cap i{background:var(--wf-cap)} .wf-r.loss i{background:var(--up);transform-origin:right}
+  .wf-r.sale i,.wf-r.cap i{transform-origin:left}
+  .wf-r.cap .wf-v,.wf-r.loss .wf-v{font-size:20px;letter-spacing:-.03em}
+  .wf-r.cap .wf-v{color:var(--ok)} .wf-r.loss .wf-v{color:var(--up)}
+  .wf-plot.stale .wf-t i{filter:opacity(.35)} .wf-plot.stale .wf-v{color:var(--ink-3)}
+  .wf-f{margin:8px 18px 0;font-size:13px;color:var(--ink-2)}
+  .wf-plot.stale+.wf-f{color:var(--accent);font-weight:650}
+  @media (max-width:600px){
+    .wf-r{grid-template-columns:96px 1fr 66px;gap:8px;padding:0 14px;height:62px}
+    .wf-t i{top:19px} .wf-t u{top:43px;height:38px}
+    .wf-v{font-size:13.5px} .wf-r.cap .wf-v,.wf-r.loss .wf-v{font-size:17px}
+  }
+  @media (prefers-reduced-motion:no-preference){
+    .wf-plot.play .wf-t i{animation:wf-x .6s cubic-bezier(.3,.7,.2,1) calc(var(--i)*.6s) both}
+    .wf-plot.play .wf-t u,.wf-plot.play .wf-v{animation:wf-o .25s calc(var(--i)*.6s + .4s) both}
+    .wf-plot.play .wf-t u{animation-name:wf-u}
+  }
+  @keyframes wf-x{from{transform:scaleX(0)}}
+  @keyframes wf-o{from{opacity:0}}
+  @keyframes wf-u{from{opacity:0}}
+
   /* ---- 차트 ---- */
   .chart{padding:20px 22px 14px;margin-bottom:14px}
   .chart h3{margin:0;font-size:15px;font-weight:700;letter-spacing:-.02em}
@@ -3010,12 +3180,14 @@ def _w_spread_badges(spreads: dict) -> str:
     tc = spreads.get("목표원가")
     if tc:
         for mk in tc["markets"]:
-            ok = [(r, r["cells"][mk["id"]]) for r in tc["rows"] if r["cells"][mk["id"]]["ok"]]
+            ok = [(r, r["cells"][mk["id"]]) for r in tc["rows"]
+                  if r["cells"][mk["id"]]["ok"] and not r["cells"][mk["id"]]["ref"]]
             if not ok:
                 continue
             r, c = max(ok, key=lambda x: x[1]["cap"])
-            out += pill(f"원가상한 {mk['label']}·{r['label']} {_usd(c['cap'])}/kg-WO3",
-                        "ok" if c["cap"] > 0 else "up")
+            out += pill(f"목표 가공비 {mk['label']}·{r['label']} {_usd(c['cap'])}/kg-WO3"
+                        + (f" ({c['stale']})" if c["stale"] else ""),
+                        "flat" if c["stale"] else "ok" if c["cap"] > 0 else "up")
     r = spreads.get("재생가격비")
     if r:
         out += pill(f"재생품 가격비 {r['pct']:.1f}%", "flat")
@@ -3061,8 +3233,38 @@ def _w_price_rows(price_data: dict) -> str:
     return rows
 
 
+def _w_waterfall(tc: dict) -> str:
+    """판매가에서 원료비·마진을 차례로 깎아 목표 가공비가 남는 과정 (모션). 값은 아래 표와 같다."""
+    items = []
+    for mk in tc["markets"]:
+        for r in tc["rows"]:
+            c = r["cells"][mk["id"]]
+            if c["ok"]:
+                items.append({"id": f"{r['slug']}_{mk['id']}", "name": f"{mk['label']} · {r['label']}",
+                              "sale": mk["sale"], "saleNote": mk["sale_note"],
+                              "feed": c["feed_cost"], "feedNote": c["desc"],
+                              "margin": c["margin_amt"], "cap": c["cap"], "stale": c["stale"], "ref": c["ref"]})
+    if not items:
+        return ""
+    first = next((i for i, x in enumerate(items) if x["id"] == "insert_cn"), 0)
+    btns = "".join(f'<button type="button" aria-pressed="{"true" if i == first else "false"}">'
+                   f'{esc(x["name"])}</button>' for i, x in enumerate(items))
+    js = (_WF_JS.replace("__FIRST__", str(first))
+          .replace("__ITEMS__", json.dumps(items, ensure_ascii=False).replace("<", "\\u003c")))
+    return f"""
+    <div class="stack panel wf" id="wf">
+      <div class="wf-h"><div class="mx-title">목표 가공비
+        <span>$/kg-WO3 · 이 금액 안에서 가공하면 마진 {tc['margin']*100:.0f}% 확보 · 잠정 전제</span></div>
+        <button type="button" class="more wf-re">다시 재생</button></div>
+      <div class="wf-tabs" role="group" aria-label="시장과 원료 선택">{btns}</div>
+      <div class="wf-plot" aria-live="polite"></div>
+      <p class="wf-f"></p>
+    </div>
+    <script>{js}</script>"""
+
+
 def _w_spread_table(spreads: dict) -> str:
-    """목표 원가 상한 매트릭스 (원료 × 판매 시나리오) + 핵심 지표.
+    """목표 가공비 매트릭스 (원료 × 판매 시나리오) + 핵심 지표.
     전제값을 표 바로 아래에 매번 찍는다 — 숫자만 떼어가지 못하게."""
     tc  = spreads.get("목표원가")
     out = ""
@@ -3081,8 +3283,9 @@ def _w_spread_table(spreads: dict) -> str:
                 if not c["ok"]:
                     cells += f'<td class="r"><span class="sub">{esc(c["why"])}</span></td>'
                     continue
-                clr = "good" if c["cap"] > 0 else "bad"
-                cells += (f'<td class="r"><div class="num {clr}">{_usd(c["cap"])}</div>'
+                clr = "" if c["stale"] else "good" if c["cap"] > 0 else "bad"
+                tag = _w_tag(c["stale"], True) if c["stale"] else ""
+                cells += (f'<td class="r"><div class="num {clr}">{tag} {_usd(c["cap"])}</div>'
                           f'<div class="sub">원료비 ${c["feed_cost"]:,.2f} = {esc(c["desc"])}</div>'
                           f'<div class="sub">{esc(c["src"])}</div></td>')
             body += f"""
@@ -3091,19 +3294,19 @@ def _w_spread_table(spreads: dict) -> str:
               <div class="sub">{esc(r['note'])}</div></td>
           {cells}
         </tr>"""
-        prem = (f" · 서방 판매가 = 로테르담 APT 함유W × WO3/APT 프리미엄 {tc['prem']:.3f}"
+        prem = (f" · 서방 판매가 = 로테르담 APT(함유 WO3 1kg) {tc['prem']:+.2f}(중국 WO3와 APT 가격 차이)"
                 if tc.get("prem") else "")
-        out += f"""
+        out += _w_waterfall(tc) + f"""
     <div class="stack tbl panel">
-      <div class="mx-title">목표 원가 상한
-        <span>$/kg-WO3 · CAPEX+OPEX 허용 한도</span></div>
+      <div class="mx-title">목표 가공비 상세
+        <span>$/kg-WO3 · CAPEX+OPEX 포함</span></div>
       <table class="px wide {'c2' if len(mks) == 2 else 'c3'}">
         <thead><tr><th>원료</th>{heads}</tr></thead>
         <tbody>{body}</tbody>
       </table>
     </div>
     <p class="note">
-      목표 원가 상한 = 판매가 − 원료 매입가 − 판매가×마진 · 시장별 계산(그 시장 원료를 사서 그 시장에 판매.
+      목표 가공비 = 판매가 − 원료 매입가 − 판매가×마진 · 시장별 계산(그 시장 원료를 사서 그 시장에 판매.
       중국 원료→서방 판매는 수출통제로 제외)<br>
       원료 매입가 = 원료 단가 × 0.7930 ÷ (W함량 × 회수율) · 함유 WO3 기준 원료는 WO3 1kg 가격 ÷ 회수율<br>
       <b>잠정 전제</b> — 회수율 {tc['recovery']*100:.0f}%(문헌: 화학공정 약 97%) ·
@@ -3172,6 +3375,49 @@ Promise.all(spots.map(s =>
 )).then(h => { document.getElementById('wx').innerHTML = h.join(''); });
 """
 
+_WF_JS = """
+(function() {
+  const X = __ITEMS__, box = document.getElementById('wf');
+  const plot = box.querySelector('.wf-plot'), foot = box.querySelector('.wf-f');
+  const tabs = [...box.querySelectorAll('.wf-tabs button')];
+  const usd = v => (v < 0 ? '-$' : '$') + Math.abs(v).toFixed(2);
+  let cur = __FIRST__;
+  function draw(play) {
+    const d = X[cur], a = d.sale - d.feed, lo = Math.min(0, a, d.cap), span = d.sale - lo;
+    const pos = v => (v - lo) / span * 100;
+    const pct = v => (v / d.sale * 100).toFixed(1) + '%';
+    // [종류, 이름, 설명, 시작, 끝, 표시값, 다음 막대로 잇는 위치]
+    const rows = [
+      ['sale', '판매가', d.saleNote, 0, d.sale, usd(d.sale), d.sale],
+      ['feed', '원료비', d.feedNote, a, d.sale, '−' + usd(d.feed), a],
+      ['marg', '요구 마진', '판매가의 ' + pct(d.margin), d.cap, a, '−' + usd(d.margin), d.cap],
+      [d.cap < 0 ? 'loss' : 'cap', '목표 가공비', d.cap < 0 ? '판매가 초과' : '판매가의 ' + pct(d.cap),
+       Math.min(0, d.cap), Math.max(0, d.cap), usd(d.cap), null]
+    ];
+    plot.className = 'wf-plot' + (d.stale ? ' stale' : '') + (play ? ' play' : '');
+    plot.innerHTML = rows.map((r, i) =>
+      '<div class="wf-r ' + r[0] + '" style="--i:' + i + '"><div class="wf-l"><b>' + r[1] + '</b><span>' + r[2]
+      + '</span></div><div class="wf-t"><i style="left:' + pos(r[3]) + '%;width:' + (pos(r[4]) - pos(r[3])) + '%"></i>'
+      + (r[6] === null ? '' : '<u style="left:' + pos(r[6]) + '%"></u>')
+      + '</div><div class="wf-v">' + r[5] + '</div></div>').join('');
+    foot.textContent = d.stale
+      ? '참고용: ' + d.stale + (d.ref ? '. 톤 단위 조달가와 다를 수 있습니다.' : ' 기준이라 오늘 판매가와 시점이 다릅니다.')
+      : d.cap < 0 ? '원료비와 마진만으로 판매가를 넘어 가공비로 쓸 금액이 없습니다.'
+      : '가공비를 kg당 ' + usd(d.cap) + ' 이하로 맞추면 요구 마진이 남습니다.';
+    tabs.forEach((b, i) => b.setAttribute('aria-pressed', i === cur));
+  }
+  tabs.forEach((b, i) => b.onclick = () => { cur = i; draw(true); });
+  box.querySelector('.wf-re').onclick = () => { draw(false); void plot.offsetWidth; draw(true); };
+  draw(false);
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(e => {
+      if (e.some(x => x.isIntersecting)) { io.disconnect(); draw(true); }
+    }, { threshold: .4 });
+    io.observe(plot);
+  }
+})();
+"""
+
 _CHART_JS = """
 (function() {
   const D = __CD__;
@@ -3214,6 +3460,7 @@ _CHART_JS = """
     ds('중국·슬러지', D.tc_sludge_cn,  '#0f9d76', false),
     ds('중국·인서트', D.tc_insert_cn,  '#f59e0b', false),
     ds('중국·정광',   D.tc_conc_cn,    '#2f6bff', false),
+    ds('서방·슬러지', D.tc_sludge_west,'#0f9d76', true),
     ds('서방·인서트', D.tc_insert_west,'#f59e0b', true),
     ds('서방·정광',   D.tc_conc_west,  '#2f6bff', true)
   ], usd);
@@ -3234,14 +3481,14 @@ function dlCsv() {
              '연삭슬러지_USDkg','폐CNC_USDkg','폐볼치_USDkg','정광65_USDt',
              '신품WC_USDkg','재생WC_USDkg','황산코발트_USDt',
              '중국서방_배수','재생품가격비_%',
-             '유럽인서트_USDkg',
-             '원가상한_중국_슬러지','원가상한_중국_인서트','원가상한_중국_정광',
-             '원가상한_서방_인서트','원가상한_서방_정광','USD/CNY'];
+             '유럽인서트_USDkg','독일슬러지_USDkg',
+             '목표가공비_중국_슬러지','목표가공비_중국_인서트','목표가공비_중국_정광',
+             '목표가공비_서방_슬러지','목표가공비_서방_인서트','목표가공비_서방_정광','USD/CNY'];
   const K = ['date','wo3','apt_cn','apt_rott','scrap_sludge','scrap_cnc','scrap_ball','conc65',
              'wc_new','wc_regen','co_sulph','cn_west_x','regen_ratio',
-             'scrap_ins_eu',
+             'scrap_ins_eu','scrap_slg_eu',
              'tc_sludge_cn','tc_insert_cn','tc_conc_cn',
-             'tc_insert_west','tc_conc_west','usd_cny'];
+             'tc_sludge_west','tc_insert_west','tc_conc_west','usd_cny'];
   fetch('__DATA__').then(r => r.json()).then(rows => {
     const csv = '\\uFEFF' + [H.join(',')]
       .concat(rows.map(r => K.map(k => (r[k] == null ? '' : r[k])).join(','))).join('\\n');
@@ -3289,7 +3536,7 @@ def build_price_web(price_data, usd_cny, hist, data_path="data/prices.json") -> 
     CD = {"labels": [h["date"][5:] for h in recent]}
     for k in ("wo3", "apt_cn", "conc65", "cn_west_x"):
         CD[k] = [h.get(k) for h in recent]
-    for k in ("tc_sludge_cn", "tc_insert_cn", "tc_conc_cn", "tc_insert_west", "tc_conc_west"):
+    for k in ("tc_sludge_cn", "tc_insert_cn", "tc_conc_cn", "tc_sludge_west", "tc_insert_west", "tc_conc_west"):
         CD[k] = [h.get(k) for h in recent]
 
     def canvas(cid, title, sub):
@@ -3307,7 +3554,7 @@ def build_price_web(price_data, usd_cny, hist, data_path="data/prices.json") -> 
       <h3 class="sub-h">추이</h3>
       <p class="sec-s">{note}</p>
       <div class="charts">
-      {canvas("ch_tc",  "목표 원가 상한 · 시장별", "$/kg-WO3 · 실선 중국 내수 · 점선 서방 · 잠정 전제")}
+      {canvas("ch_tc",  "목표 가공비 · 시장별", "$/kg-WO3 · 실선 중국 내수 · 점선 서방 · 잠정 전제")}
       {canvas("ch_cw",  "중국-서방 배수",                 "CIF 로테르담 APT ÷ 중국 내수 APT")}
       {canvas("ch_wo3", "WO3 · APT · 정광",               "USD/t · 중국 내수")}
       </div>
@@ -3886,7 +4133,7 @@ async def main():
             print(f"  [지표] 재생품 가격비 {sp['재생가격비']['pct']:.1f}%")
         tc = sp.get("목표원가")
         if tc:
-            print("  [목표 원가 상한 $/kg-WO3]")
+            print("  [목표 가공비 $/kg-WO3]")
             for mk in tc["markets"]:
                 sale = f"${mk['sale']:,.2f}" if mk["sale"] else "없음"
                 print(f"   {mk['label']} — 판매 {sale}")
