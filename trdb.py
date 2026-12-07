@@ -324,7 +324,7 @@ NOISE_SOURCES = [
     "benzinga", "seekingalpha", "motleyfool", "investopedia", "indexbox",
     "msn", "msn.com", "aol.com", "simplywall.st", "futunn.com", "judal.co.kr",
     "investingnews.com", "thebull.com.au", "marketsmojo.com", "stocktitan",
-    "switzer.com.au", "nai500.com", "kalkinemedia.com", "chartmill",
+    "switzer.com.au", "nai500.com", "kalkinemedia.com", "kalkine", "chartmill",
     "ad-hoc-news", "tradebrains.in", "marketindex.com.au",
     # 텅스텐 특유 — 반지·공구 쇼핑몰
     "etsy", "amazon.com", "ebay", "alibaba", "made-in-china.com",
@@ -1752,29 +1752,167 @@ def fetch_body(url):
     return ""
 
 
-async def get_real_url(page, cbm_url):
+def _decode_gnews(link: str) -> str | None:
+    """구글 뉴스 링크에 담긴 실제 기사 주소를 구글에 물어 풀어낸다 (브라우저 리다이렉트 2회 실패 시 보조).
+    googlenewsdecoder 라이브러리 사용. 구글이 방식을 바꾸면 실패할 수 있어 보조로만 쓴다."""
+    try:
+        from googlenewsdecoder import gnewsdecoder
+        r = gnewsdecoder(link, timeout=10)
+        u = r.get("decoded_url") if isinstance(r, dict) and r.get("success") else None
+        if u and not re.fullmatch(r"https?://[^/]+/?(index\.\w+)?/?", u):
+            return u
+    except Exception as e:
+        print(f"  구글 주소 풀기 실패: {str(e)[:60]}")
+    return None
+
+
+async def get_real_url(page, cbm_url, wait_ms: int = 10000):
     try:
         await page.goto(cbm_url, wait_until="commit", timeout=15000)
     except Exception:
         pass
     try:
-        await page.wait_for_url(lambda u: "news.google.com" not in u, timeout=10000)
+        await page.wait_for_url(lambda url: "news.google.com" not in url, timeout=wait_ms)
     except Exception:
         pass
-    return page.url if "news.google.com" not in page.url else None
+    final_url = page.url
+    if "news.google.com" in final_url:
+        return None
+    # 기사 대신 언론사 첫 화면으로 끝난 경우(12/7 edaily.co.kr/)는 실패로 본다
+    if re.fullmatch(r"https?://[^/]+/?(index\.\w+)?/?", final_url):
+        return None
+    return final_url
+
+
+TARGET_TOTAL = 100  # 본문 추출·Gemini 판정 상한 (2026-12: 80→100, 판정 단계에서 걸러지므로 넉넉히)
+MIN_SCORE    = 10   # 이 점수 미만은 제외
+MIN_SCORE_THIN = 5  # 후보가 THIN_DAY_POOL건 미만인 날 쓰는 완화 기준
+THIN_DAY_POOL  = 30
+
+
+_KO_PARTICLE = re.compile(r"(으로|에서|에게|까지|부터|이다|이며|하는|한다|했다|은|는|이|가|을|를|에|의|도|로|과|와|만)$")
+
+
+_CJK_RUN = re.compile(r"[\u3040-\u30ff\u4e00-\u9fff]{2,}")
+
+
+def _issue_tokens(title: str) -> set:
+    out = set()
+    for w in _sig_words(title):
+        if re.search(r"[\u3040-\u30ff\u4e00-\u9fff]", w):
+            # 중국어·일본어는 띄어쓰기가 없어 제목 전체가 한 단어가 된다 → 2글자 단위로 쪼갬
+            for run in _CJK_RUN.findall(w):
+                out.update(run[i:i + 2] for i in range(len(run) - 1))
+            continue
+        if re.search(r"[가-힣]", w):
+            w = _KO_PARTICLE.sub("", w)
+        if len(w) >= 2:
+            out.add(w)
+    return out
+
+
+_ISSUE_COMMON = {
+    "battery", "batteries", "lithium", "ion", "nickel", "cobalt", "recycling", "recycler",
+    "recyclers", "plant", "ev", "evs", "electric", "vehicle", "vehicles", "energy", "storage",
+    "market", "metals", "mining", "project", "company", "global", "first", "us", "china",
+    "배터리", "폐배터리", "이차전지", "2차전지", "재활용", "리튬", "니켈", "코발트", "전기차",
+    "사용후배터리", "공장", "사업", "시장", "투자", "확대", "추진", "기업", "한국", "중국", "미국",
+}
+
+
+def _cluster_issues(arts: list, max_per_issue: int = 2) -> list:
+    """같은 이슈를 다른 제목으로 쓴 기사들을 묶어 이슈당 상위 max_per_issue건만 남긴다.
+
+    2026-12 추가: 한국 매체는 같은 보도자료도 제목을 제각각 쓴다(경기연구원 보고서 6건이
+    후보에 함께 올라간 사례). 점수 높은 순으로 보며, 이미 만든 이슈의 '대표 기사'와
+    드문 단어를 3개 이상(숫자 포함이면 2개 이상) 공유할 때만 같은 이슈로 본다.
+    드문 단어 = 업계 공통어(_ISSUE_COMMON) 제외, 후보 중 25%(최소 8건) 이하에 등장.
+    대표 기사와만 비교하므로 A-B-C 식 연쇄 묶음은 생기지 않는다.
+    남는 기사에는 issue_count(같은 이슈 보도 수)를 붙여 Gemini 중요도 판단에 쓴다.
+    """
+    if not arts:
+        return arts
+    order = sorted(range(len(arts)), key=lambda i: -arts[i].get("score", 0))
+    toks = {i: _issue_tokens(arts[i]["title"]) - _ISSUE_COMMON for i in order}
+    df = {}
+    for t in toks.values():
+        for w in t:
+            df[w] = df.get(w, 0) + 1
+    lim = max(8, len(arts) // 4)
+    rare = {i: {w for w in t if df[w] <= lim} for i, t in toks.items()}
+    groups = []          # [대표 index, [구성원...]]
+    for i in order:
+        for g in groups:
+            sh = rare[i] & rare[g[0]]
+            if len(sh) >= 3 or (len(sh) >= 2 and any(re.search(r"\d", w) for w in sh)):
+                g[1].append(i)
+                break
+        else:
+            groups.append([i, [i]])
+    keep = set()
+    for rep, members in groups:
+        for i in members[:max_per_issue]:
+            keep.add(i)
+            arts[i]["issue_count"] = len(members)
+        for i in members[max_per_issue:]:
+            _audit("score", "issue_dup", arts[i], rep=arts[rep]["title"][:60])
+    dropped = len(arts) - len(keep)
+    if dropped:
+        print(f"  이슈 묶기: {dropped}건 제외 (이슈당 최대 {max_per_issue}건)")
+    return [a for i, a in enumerate(arts) if i in keep]
+
+
+_PAGE_JS = r"""() => {
+    // 게시일 후보: 메타 태그 → JSON-LD datePublished → <time datetime> 순
+    const sel = ['meta[property="article:published_time"]','meta[name="article:published_time"]',
+                 'meta[itemprop="datePublished"]','meta[property="og:article:published_time"]',
+                 'meta[name="pubdate"]','meta[name="publishdate"]','meta[name="date"]',
+                 'meta[name="DC.date.issued"]','meta[name="parsely-pub-date"]','meta[name="sailthru.date"]'];
+    let d = '';
+    for (const q of sel) { const m = document.querySelector(q); if (m && m.content) { d = m.content; break; } }
+    if (!d) {
+        for (const s of document.querySelectorAll('script[type="application/ld+json"]')) {
+            const mm = (s.textContent || '').match(/"datePublished"\s*:\s*"([^"]+)"/);
+            if (mm) { d = mm[1]; break; }
+        }
+    }
+    if (!d) { const t = document.querySelector('article time[datetime], time[datetime]'); if (t) d = t.getAttribute('datetime'); }
+    const el = document.querySelector('article') || document.querySelector('main') || document.body;
+    return {date: d || '', text: el.innerText || '', full: (document.body.innerText || '').slice(0, 6000)};
+}"""
+
+
+async def _page_read(page, url: str, goto: bool = True) -> dict:
+    """브라우저로 기사 페이지를 열어 본문과 게시일을 읽는다.
+    2026-12-07: Jina(본문 추출 서비스)가 GitHub 서버 IP를 'IP 평판 불량'으로 익명 차단(401)해
+    본문을 못 읽는 날이 생겼다. 직접 읽기를 기본으로 하고 Jina는 보조로만 쓴다."""
+    try:
+        if goto:
+            await page.goto(url, wait_until="domcontentloaded", timeout=40000)
+        else:
+            try:
+                await page.wait_for_load_state("domcontentloaded", timeout=20000)
+            except Exception:
+                pass
+        await page.wait_for_timeout(1500)
+        r = await page.evaluate(_PAGE_JS)
+        txt = re.split(r"\n(?:Related News|Register to Continue Reading)\n", r.get("text") or "")[0].strip()
+        date = (r.get("date") or "").strip()
+        if not date:   # 메타 정보가 없으면 화면 글자에서 "입력 2026.11.05" 같은 표기를 찾는다
+            m = _KO_STAMP.search(r.get("full") or "")
+            if m:
+                date = f"{m.group(1)}-{int(m.group(2)):02d}-{int(m.group(3)):02d}"
+        body = txt[:3000] if len(txt) > 100 else ""
+        if body and date:
+            body = f"Published Time: {date}\n\n" + body
+        return {"body": body, "date": date}
+    except Exception as e:
+        print(f"  페이지 직접 읽기 실패: {str(e)[:80]}")
+        return {"body": "", "date": ""}
 
 
 async def _page_body(page, url: str) -> str:
-    """Playwright로 기사 페이지를 직접 열어 본문을 읽는다 (SMM은 로그인 없이 본문 공개)."""
-    try:
-        await page.goto(url, wait_until="domcontentloaded", timeout=40000)
-        await page.wait_for_timeout(2500)
-        txt = await page.evaluate("() => (document.querySelector('main')||document.body).innerText")
-        txt = re.split(r"\n(?:Related News|Register to Continue Reading)\n", txt)[0]
-        return txt.strip()[:3000] if len(txt.strip()) > 100 else ""
-    except Exception as e:
-        print(f"  페이지 직접 읽기 실패: {str(e)[:80]}")
-        return ""
+    return (await _page_read(page, url))["body"]
 
 
 async def enrich_articles(articles):
@@ -1809,20 +1947,29 @@ async def enrich_articles(articles):
                 print(f"[{i+1}/{len(targets)}] ({a.get('score', 0):>3}점) {a['title'][:52]}")
                 link = a["link"]
                 if "news.google.com" not in link:
-                    body = fetch_body(link)
-                    if not body and "news.metal.com" in link:
-                        body = await _page_body(page, link)   # Jina 실패 시 직접 열기
-                        if body:
-                            print("    (Jina 실패 → 페이지 직접 읽음)")
+                    pr   = await _page_read(page, link)
+                    body = pr["body"] or fetch_body(link)        # 직접 읽기 실패 시 Jina
+                    if pr["date"]:
+                        a["page_date"] = pr["date"]
                     if body:
                         a["body"] = body; ok += 1; print(f"    OK ({len(body)}자)")
                     else:
                         sn += 1; print("    ~ 스니펫")
                     continue
                 real = await get_real_url(page, link)
+                if not real:   # 구글 리다이렉트가 늦는 경우 → 더 길게 한 번 더
+                    real = await get_real_url(page, link, wait_ms=20000)
+                goto = False
+                if not real:   # 그래도 안 되면 구글 주소를 직접 풀어 본다
+                    real = _decode_gnews(link); goto = bool(real)
                 if real:
                     a["real_url"] = real
-                    a["body"] = fetch_body(real)
+                    pr = await _page_read(page, real, goto=goto)
+                    if not pr["body"]:
+                        pr = await _page_read(page, real)
+                    if pr["date"]:
+                        a["page_date"] = pr["date"]
+                    a["body"] = pr["body"] or fetch_body(real)   # 직접 읽기 실패 시 Jina
                     if a["body"]:
                         ok += 1; print(f"    OK {real[:55]}")
                     else:
@@ -2281,9 +2428,120 @@ def _dedup(kept: list, recent: list) -> list:
     return out
 
 
+STALE_DAYS = 5   # 기사 작성일이 실행 시점보다 이만큼 이전이면 싣지 않는다
+
+# 기사가 아닌 사진·영상 페이지. 언론사마다 주소 형태가 달라 넓게 잡는다
+# (전자신문 tools/image_popup, 이투데이 view_photo.php 등 - 2026-12 실제 유입 사례)
+_NON_ARTICLE_URL = re.compile(
+    r"image_?popup|view_?photo|photo_?view|photo_?news|photonews|/photos?/|photo\.(php|html?)|"
+    r"/gallery/|gallery\.(php|html?)|/slideshow/|/video/|/vod/|/tools/|"
+    # 리다이렉트가 오류 페이지나 엉뚱한 사이트로 끝난 경우 (12/7 netfu.co.kr/error/403.html, imdb.com)
+    r"/error/|/40[34](\.html?)?$|imdb\.com", re.I)
+_JINA_PUB = re.compile(r"^Published Time:\s*(\S+)", re.M)
+# 한국 언론사 본문의 입력·등록일 표기 (예: "입력 2026.11.05 10:21", "기사입력 2026-11-05", "등록 2026년 11월 5일")
+_KO_STAMP = re.compile(r"(?:기사)?(?:입력|등록|승인|작성|게재|발행)(?:일|시간)?\s*[:：]?\s*"
+                       r"(20\d{2})\s*[.\-/년]\s*(\d{1,2})\s*[.\-/월]\s*(\d{1,2})")
+_URL_DATE = [re.compile(r"/(20\d{2})[/-](0[1-9]|1[0-2])[/-](0[1-9]|[12]\d|3[01])(?:/|$)"),
+             re.compile(r"/(20\d{2})(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])\d{0,9}(?:[/?.]|$)")]
+
+
+def _written_date(a) -> datetime | None:
+    """기사 실제 작성일 추정. 구글 뉴스 날짜는 '구글이 다시 잡은 날'이라 오래된 기사가 새것처럼 들어온다.
+    1) 본문 추출(Jina)의 Published Time  2) 기사 주소에 든 날짜. 못 찾으면 None."""
+    pdte = a.get("page_date") or ""
+    if pdte:
+        mm = re.search(r"(20\d{2})[-./](\d{1,2})[-./](\d{1,2})", pdte)
+        if mm:
+            try:
+                return datetime(int(mm.group(1)), int(mm.group(2)), int(mm.group(3)))
+            except ValueError:
+                pass
+    m = _JINA_PUB.search(a.get("body") or "")
+    if m:
+        try:
+            return datetime.fromisoformat(m.group(1).replace("Z", "+00:00")).replace(tzinfo=None)
+        except Exception:
+            pass
+    m = _KO_STAMP.search(a.get("body") or "")
+    if m:
+        try:
+            return datetime(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+        except ValueError:
+            pass
+    url = a.get("real_url") or a.get("link") or ""
+    if "news.google.com" not in url:
+        for rx in _URL_DATE:
+            m = rx.search(url)
+            if m:
+                try:
+                    return datetime(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+                except ValueError:
+                    pass
+    return None
+
+
+def drop_stale(articles: list) -> list:
+    """작성일이 오래된 기사, 기사가 아닌 페이지(사진 팝업 등)를 판정 전에 뺀다. 성일 언급은 예외."""
+    lim = RUN_STARTED_UTC - timedelta(days=STALE_DAYS)
+    out, n_old, n_page = [], 0, 0
+    for a in articles:
+        if any(k in a["title"].lower() for k in ("성일하이텍", "sungeel")) and not \
+           _NON_ARTICLE_URL.search(a.get("real_url") or a.get("link") or ""):
+            out.append(a); continue
+        u = a.get("real_url") or a.get("link") or ""
+        m = re.search(r"etoday\.co\.kr/view_photo\.php\?idxno=(\d+)", u)
+        if m:   # 이투데이 사진 페이지는 같은 번호의 기사 주소로 바꿔 살린다
+            a["real_url"] = f"https://www.etoday.co.kr/news/view/{m.group(1)}"
+        elif _NON_ARTICLE_URL.search(u):
+            n_page += 1; _audit("stale", "not_article", a); continue
+        wd = _written_date(a)
+        if wd and wd < lim:
+            n_old += 1; _audit("stale", "old", a, written=wd.strftime("%Y-%m-%d")); continue
+        out.append(a)
+    if n_old or n_page:
+        print(f"  오래된 기사 {n_old}건, 기사 아닌 페이지 {n_page}건 제외 (작성일 {STALE_DAYS}일 초과)")
+    return out
+
+
+def drop_no_body(articles: list) -> list:
+    """본문을 못 읽은 기사는 싣지 않는다 (2026-12-07 결정).
+    구글 뉴스 요약 칸에는 제목·매체명만 있어, 본문 없이는 제목만 보고 판정·요약하게 되고
+    작성일도 확인할 수 없다. 성일 언급 기사는 예외. 빠진 제목은 점검 기록에 남긴다."""
+    out, n = [], 0
+    for a in articles:
+        if (a.get("body") or "").strip() or any(k in a["title"].lower() for k in ("성일하이텍", "sungeel")):
+            out.append(a)
+        else:
+            n += 1; _audit("stale", "no_body", a)
+    if n:
+        print(f"  본문을 못 읽은 기사 {n}건 제외")
+    return out
+
+
+def _flag_repeats_by_title(kept: list, recent: list):
+    """직전 브리프 제목과 한국어 제목 글자가 많이 겹치면 이전 보도 반복으로 표시 (Gemini 판정 보완).
+    시황 기사는 매일 비슷한 제목이라 제외."""
+    def _bg(x):
+        x = re.sub(r"[^가-힣a-z0-9%]", "", (x or "").lower())
+        return {x[i:i + 2] for i in range(len(x) - 1)}
+    prev = [(_bg(r.get("title", "")), r.get("title", "")) for r in (recent or [])]
+    n = 0
+    for a in kept:
+        t = a["_t"]
+        if t.get("repeat") or t.get("tag") == "원재료 및 시황":
+            continue
+        mb = _bg(t.get("title_ko") or "")
+        for pb, ptitle in prev:
+            if mb and len(mb & pb) / max(1, len(mb | pb)) >= 0.35:
+                t["repeat"] = True; n += 1
+                break
+    if n:
+        print(f"  제목 비교로 이전 보도 반복 {n}건 추가 확인")
+
+
 def analyze(articles, price_data: dict = None, usd_cny: float = 7.15, recent: list = None):
     # 실행 간 중복은 seen.json(수집 단계)이 막는다. recent는 직전 브리프 제목 (같은 사건 재보도 판단용)
-    articles = list(articles)
+    articles = drop_no_body(drop_stale(list(articles)))
     print(f"\n[Gemini 판정] 후보 {len(articles)}건")
     judged = _triage(articles)
 
@@ -2297,6 +2555,7 @@ def analyze(articles, price_data: dict = None, usd_cny: float = 7.15, recent: li
 
     time.sleep(4)
     kept = _dedup(kept, recent or [])
+    _flag_repeats_by_title(kept, recent or [])
 
     tag_rank = {t: i for i, t in enumerate(TAG_ORDER)}
     kept.sort(key=lambda a: (tag_rank.get(a["_t"]["tag"], 99),
