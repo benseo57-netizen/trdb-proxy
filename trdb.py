@@ -1335,7 +1335,7 @@ def compute_target_cost(m: dict) -> dict | None:
             if co_px:
                 co = co_kg * co_px
             else:
-                stale = " · ".join(x for x in ("코발트 시세 수집실패로 미반영", stale) if x)
+                stale = " · ".join(x for x in ("코발트 미반영", stale) if x)
         rev = sale + co
         cap = rev - feed - rev * mg
         return {"ok": True, "feed_cost": feed, "margin_amt": rev * mg, "rev": rev,
