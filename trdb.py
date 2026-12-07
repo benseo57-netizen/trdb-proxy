@@ -5,7 +5,7 @@ BRDB(배터리 재활용) 파이프라인을 텅스텐 리사이클링용으로 
 BRDB와 달라진 핵심
   1) 최종 제품 = WO3(산화텅스텐). 선물이 없어 콘탱고/백워데이션 대신
      '목표 가공비'를 매일 산출한다.
-       목표 가공비 = WO3 판매가 − 원료 매입가 − 요구 마진
+       목표 가공비 = WO3 판매가 + 코발트 판매 − 원료 매입가 − 요구 마진
        원료 매입가    = 원료 시세 × (WO3 1kg에 필요한 원료 kg)
                       = 원료 시세 × 0.7930 ÷ (원료 W함량 × 회수율)
      시장별로 따로 계산한다 — 그 시장의 원료를 사서 그 시장에 판다.
@@ -157,6 +157,16 @@ TARGET_COST = {
     "recovery": 0.95,   # 회수율 (문헌: Sumitomo 화학공정 약 97%, 초기 목표 95%)
     # 서방 정광 지불률 — 서방 제련소 장기계약은 로테르담 APT의 75~85% (SMM). 중간값.
     "west_conc_payable": 0.80,
+    # 코발트 부산물: 중국 원료 key → (원료 중 Co 함량, Co 회수율, W 함량). 문헌 단순평균 (2026-12-08 조사)
+    #   폐 인서트 Co 8.5% = 절삭공구 스크랩 8.76 · 초경 스크랩 8.14 · WC-8Co 8 · 폐공구 6~12(중간 9)
+    #             회수 91% = HNO3 침출+침전 94.9 · 침출 91.5×침전 97=88.8 · 전기화학 90 · 국내 하드스크랩 과제 90 이상
+    #   슬러지    Co 6.6% = Co/W 비(5.99/60.9, 9.59/75, SMM 규격 3~8% 중간값)를 WO3 80%(W 63.4%) 기준으로 환산
+    #             회수 86% = 왕수 특허 실시예 평균 96.7 · 습식 볼밀 특허 90 이상 · 열분해+HNO3 71
+    #   대부분 실험실 값이다. 실제 공장 회수율과 다를 수 있다.
+    "cobalt": {
+        "scrap_cnc":    (0.085, 0.91, 0.80),
+        "scrap_sludge": (0.066, 0.86, 0.6344),
+    },
     # 원료별 시장 매핑: (표시명, 중국 원료 key, 서방 원료 key, W함량, 비고)
     #   서방 정광은 시세 페이지가 없어 'conc_west' = 로테르담 APT × 지불률로 만든다.
     #   서방 슬러지는 고시 시세가 없어 독일 매입상 공개가(참고용)를 쓴다.
@@ -1239,7 +1249,9 @@ async def scrape_prices() -> dict:
 # 스프레드 · 목표 가공비 — 선물이 없으니 이걸로 대체
 # ============================================================
 def compute_target_cost(m: dict) -> dict | None:
-    """목표 가공비 ($/kg-WO3) = 판매가 − 원료 매입가 − 판매가×마진
+    """목표 가공비 ($/kg-WO3) = 매출 − 원료 매입가 − 매출×마진
+    매출 = WO3 판매가 + 코발트 판매(스크랩만, 황산코발트 시세의 Co 환산가).
+    코발트를 넣었으므로 목표 가공비에는 코발트 회수·황산코발트 제조 비용도 들어간다.
 
     시장별로 따로 계산한다 — 그 시장에서 원료를 사서 그 시장에 판다.
       중국 내수 : 원료 = SMM 중국 시세        / 판매 = SMM 중국 WO3
@@ -1264,6 +1276,8 @@ def compute_target_cost(m: dict) -> dict | None:
     payable = TARGET_COST["west_conc_payable"]
 
     cn_sale = wo3_t / 1000.0
+    co_px = v("co_sulph")                               # 황산코발트 $/t → Co $/kg
+    co_px = co_px / 1000.0 / COBALT_TARGET["metal_content"] if co_px else None
     # 함유 WO3 1kg 기준: APT 1t = 885kg-WO3, 1 mtu = 10kg-WO3
     west_sale, prem = None, None
     if rott_mtu:
@@ -1277,7 +1291,7 @@ def compute_target_cost(m: dict) -> dict | None:
          "sale_note": "로테르담 APT 환산" + (f" {prem:+.2f}" if prem else "")},
     ]
 
-    def cell(key, w, sale):
+    def cell(key, w, sale, co_spec):
         """원료 1종 × 시장 1곳."""
         ref = False                                     # 참고용 원료가 (배지에서 제외)
         if sale is None:
@@ -1313,20 +1327,37 @@ def compute_target_cost(m: dict) -> dict | None:
             if r.get("eur_orig"):
                 src += f" (€{r['eur_orig']:,.2f}/kg"
                 src += f", {r['basis']})" if r.get("manual") else ")"
-        cap = sale - feed - sale * mg
-        return {"ok": True, "feed_cost": feed, "margin_amt": sale * mg,
+        # 제품 WO3 1kg당 투입 원료(kg) × Co 함량 × Co 회수율
+        co, co_kg = 0.0, 0.0
+        if co_spec:
+            grade, co_rec, w_co = co_spec
+            co_kg = W_IN_WO3 / (w_co * rec) * grade * co_rec
+            if co_px:
+                co = co_kg * co_px
+            else:
+                stale = " · ".join(x for x in ("코발트 시세 수집실패로 미반영", stale) if x)
+        rev = sale + co
+        cap = rev - feed - rev * mg
+        return {"ok": True, "feed_cost": feed, "margin_amt": rev * mg, "rev": rev,
+                "co": co, "co_desc": f"Co {co_kg:.3f}kg × ${co_px:,.2f}" if co else "",
+                "cap_wo_co": sale - feed - sale * mg,
                 "desc": desc, "src": src, "cap": cap, "stale": stale, "ref": ref}
 
     rows = []
     for label, cn_key, west_key, w, note in TARGET_COST["feeds"]:
+        co_spec = TARGET_COST["cobalt"].get(cn_key)
         rows.append({
             "label": label, "note": note, "w": w,
             "slug": {"scrap_sludge": "sludge", "scrap_cnc": "insert", "conc65": "conc"}[cn_key],
-            "cells": {"cn":   cell(cn_key,   w, cn_sale),
-                      "west": cell(west_key, w, west_sale)},
+            "cells": {"cn":   cell(cn_key,   w, cn_sale,   co_spec),
+                      "west": cell(west_key, w, west_sale, co_spec)},
         })
     return {"markets": markets, "rows": rows, "prem": prem,
-            "margin": mg, "recovery": rec, "payable": payable}
+            "margin": mg, "recovery": rec, "payable": payable,
+            "co_note": "코발트 판매 = 투입 원료 × Co 함량 × Co 회수율 × 황산코발트(SMM 중국) Co 환산가 · " + ", ".join(
+                f"{r['label']} Co {x[0]*100:.1f}%·회수 {x[1]*100:.0f}%" for r, x in
+                ((r, TARGET_COST["cobalt"].get({"sludge": "scrap_sludge", "insert": "scrap_cnc"}.get(r["slug"])))
+                 for r in rows) if x) + " (문헌 평균, 대부분 실험실 값)"}
 
 
 def compute_spreads(price_data: dict) -> dict:
@@ -1399,6 +1430,7 @@ def format_price_for_prompt(price_data: dict, usd_cny: float, spreads: dict) -> 
                 else:
                     L.append(f"    {r['label']}: 목표 가공비 {_usd(c['cap'])} "
                              f"(원료비 ${c['feed_cost']:,.2f}, {c['src']})"
+                             + (f" · 코발트 판매 ${c['co']:,.2f} 포함, 제외 시 {_usd(c['cap_wo_co'])}" if c["co"] else "")
                              + (f" ※ 참고용({c['stale']})" if c["stale"] else ""))
 
     ex = price_data.get("extras") or {}
@@ -2352,7 +2384,7 @@ def _synthesize(kept: list, price_data, usd_cny) -> dict:
         guide = """[시사점 5~7개 - 경영진이 읽는다는 전제로 작성]
 ① 시세 종합 (1개, 필수): '목표 가공비'와 '중국-서방 배수'를 묶어 WO3 사업성 관점. 수치 인용.
    목표 가공비는 잠정 전제(회수율·마진·원료 W함량)에 기반한 값임을 전제로, 수준보다
-   전일·추세 대비 변화에 집중. 목표 가공비는 시장별(중국 원료→중국 판매 / 서방 원료→서방 판매)이다.
+   전일·추세 대비 변화에 집중. 목표 가공비는 시장별(중국 원료→중국 판매 / 서방 원료→서방 판매)이며, 스크랩은 코발트 판매를 포함한 값이다.
    '※ 참고용' 표시가 있는 값은 원료가 기준일이 늦거나 소량 매입가라 핵심 근거로 쓰지 말고, 인용하면 괄호 안 사유를 밝힐 것.
    중국 원료를 사서 서방에 파는 조합은 수출통제로 성립하지 않으니 그런 해석을 하지 말 것.
 ② 기사 기반 (3~4개, 필수): 오늘 기사에서 직접 도출. 서플라이체인 어느 단계의 변화인지 밝힐 것.
@@ -2729,9 +2761,10 @@ _BAR_CLR   = ("#c2570c", "#4a6fd0", "#0c7a5c")
 _BAR_STALE = ("#ecc9b0", "#c5d1ef", "#b3d6cb")
 
 
-def _email_bar(sale: float, c: dict) -> str:
-    """판매가 전체를 100%로 둔 정지 막대. Outlook 때문에 표 + bgcolor 로만 그린다.
-    원료비+마진이 판매가를 넘으면(목표 가공비 음수) 판매가 안에서만 채운다."""
+def _email_bar(c: dict) -> str:
+    """매출(WO3 + 코발트) 전체를 100%로 둔 정지 막대. Outlook 때문에 표 + bgcolor 로만 그린다.
+    원료비+마진이 매출을 넘으면(목표 가공비 음수) 매출 안에서만 채운다."""
+    sale = c["rev"]
     feed = min(c["feed_cost"], sale)
     marg = min(c["margin_amt"], sale - feed)
     parts = [(v / sale * 100, clr) for v, clr in
@@ -2770,7 +2803,9 @@ def _spread_table(spreads: dict) -> str:
                     continue
                 clr  = "#64748b" if c["stale"] else "#047857" if c["cap"] > 0 else "#b91c1c"
                 tag  = _basis_badge(c["stale"], True) if c["stale"] else ""
-                loss = " · <b>원료비와 마진만으로 판매가 초과</b>" if c["cap"] < 0 else ""
+                co   = f" + 코발트 {_usd(c['co'])}" if c["co"] else ""
+                wo   = f" · 코발트 제외 시 {_usd(c['cap_wo_co'])}" if c["co"] else ""
+                loss = " · <b>원료비와 마진만으로 매출 초과</b>" if c["cap"] < 0 else ""
                 body += f"""
         <tr><td style="{TD}">
           <table width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
@@ -2778,10 +2813,10 @@ def _spread_table(spreads: dict) -> str:
             <td align="right" style="text-align:right;white-space:nowrap;font-size:11px;color:#64748b;">목표 가공비
               <b style="font-size:15px;color:{clr};">{_usd(c['cap'])}</b></td>
           </tr></table>
-          {_email_bar(sale, c)}
-          <span style="font-size:11px;color:#475569;">판매가 {_usd(sale)} − 원료비 {_usd(c['feed_cost'])}
-            − 마진 {_usd(c['margin_amt'])}{loss}</span><br>
-          <span style="font-size:10px;color:#64748b;">원료비 = {esc(c['desc'])} · {esc(c['src'])}</span>
+          {_email_bar(c)}
+          <span style="font-size:11px;color:#475569;">WO3 {_usd(sale)}{co} − 원료비 {_usd(c['feed_cost'])}
+            − 마진 {_usd(c['margin_amt'])}{loss}{wo}</span><br>
+          <span style="font-size:10px;color:#64748b;">원료비 = {esc(c['desc'])} · {esc(c['src'])}{" · 코발트 = " + esc(c['co_desc']) if c['co'] else ""}</span>
         </td></tr>"""
         prem = f" · 서방 판매가 = 로테르담 APT(함유 WO3 1kg) {tc['prem']:+.2f}(중국 WO3와 APT 가격 차이)" if tc.get("prem") else ""
         out += f"""
@@ -2790,13 +2825,14 @@ def _spread_table(spreads: dict) -> str:
       <tr><td style="padding:10px 12px;background:#1c1917;color:#fff;
           font-size:12px;font-weight:700;">목표 가공비 · $/kg-WO3 · 이 금액 안에서 가공하면 마진 {tc['margin']*100:.0f}% 확보</td></tr>
       <tr><td style="{TD}font-size:11px;color:#475569;">{legend}<br>
-        <span style="font-size:10px;color:#64748b;">막대 전체 = 해당 시장 판매가 100%</span></td></tr>
+        <span style="font-size:10px;color:#64748b;">막대 전체 = 매출 100% (WO3 판매 + 코발트 판매)</span></td></tr>
       {body}
     </table>
     <p style="margin:6px 2px 0;font-size:10px;color:#64748b;line-height:1.6;">
-      목표 가공비 = 판매가 − 원료 매입가 − 판매가×마진 (CAPEX+OPEX 포함) · 시장별 계산(그 시장 원료를 사서 그 시장에 판매.
+      목표 가공비 = 매출 − 원료 매입가 − 매출×마진 (코발트 회수까지 포함한 CAPEX+OPEX) · 시장별 계산(그 시장 원료를 사서 그 시장에 판매.
       중국 원료→서방 판매는 수출통제로 제외)<br>
       원료 매입가 = 원료 단가 × 0.7930 ÷ (W함량 × 회수율) · 함유 WO3 기준 원료는 WO3 1kg 가격 ÷ 회수율<br>
+      {esc(tc['co_note'])}<br>
       <b>잠정 전제</b> · 회수율 {tc['recovery']*100:.0f}%(문헌: 화학공정 약 97%) ·
       마진 {tc['margin']*100:.0f}%(재무팀 확인 전) · 인서트 W 80%(문헌 '80% 이상', 실거래는 분석치 정산) ·
       서방 정광 지불률 {tc['payable']*100:.0f}%(서방 장기계약 75~85%){prem}</p>"""
@@ -3242,6 +3278,7 @@ def _w_waterfall(tc: dict) -> str:
             if c["ok"]:
                 items.append({"id": f"{r['slug']}_{mk['id']}", "name": f"{mk['label']} · {r['label']}",
                               "sale": mk["sale"], "saleNote": mk["sale_note"],
+                              "co": c["co"], "coNote": c["co_desc"], "capWo": c["cap_wo_co"],
                               "feed": c["feed_cost"], "feedNote": c["desc"],
                               "margin": c["margin_amt"], "cap": c["cap"], "stale": c["stale"], "ref": c["ref"]})
     if not items:
@@ -3287,7 +3324,9 @@ def _w_spread_table(spreads: dict) -> str:
                 tag = _w_tag(c["stale"], True) if c["stale"] else ""
                 cells += (f'<td class="r"><div class="num {clr}">{tag} {_usd(c["cap"])}</div>'
                           f'<div class="sub">원료비 ${c["feed_cost"]:,.2f} = {esc(c["desc"])}</div>'
-                          f'<div class="sub">{esc(c["src"])}</div></td>')
+                          f'<div class="sub">{esc(c["src"])}</div>'
+                          + (f'<div class="sub">코발트 판매 ${c["co"]:,.2f} 포함 · 제외 시 {_usd(c["cap_wo_co"])}</div>'
+                             if c["co"] else "") + "</td>")
             body += f"""
         <tr>
           <td><div class="nm">{esc(r['label'])}</div>
@@ -3306,9 +3345,10 @@ def _w_spread_table(spreads: dict) -> str:
       </table>
     </div>
     <p class="note">
-      목표 가공비 = 판매가 − 원료 매입가 − 판매가×마진 · 시장별 계산(그 시장 원료를 사서 그 시장에 판매.
+      목표 가공비 = 매출 − 원료 매입가 − 매출×마진 (코발트 회수까지 포함한 CAPEX+OPEX) · 시장별 계산(그 시장 원료를 사서 그 시장에 판매.
       중국 원료→서방 판매는 수출통제로 제외)<br>
       원료 매입가 = 원료 단가 × 0.7930 ÷ (W함량 × 회수율) · 함유 WO3 기준 원료는 WO3 1kg 가격 ÷ 회수율<br>
+      {esc(tc['co_note'])}<br>
       <b>잠정 전제</b> — 회수율 {tc['recovery']*100:.0f}%(문헌: 화학공정 약 97%) ·
       마진 {tc['margin']*100:.0f}%(재무팀 확인 전) · 인서트 W 80%(문헌 '80% 이상', 실거래는 분석치 정산) ·
       서방 정광 지불률 {tc['payable']*100:.0f}%(서방 장기계약 75~85%){prem}</p>"""
@@ -3383,15 +3423,16 @@ _WF_JS = """
   const usd = v => (v < 0 ? '-$' : '$') + Math.abs(v).toFixed(2);
   let cur = __FIRST__;
   function draw(play) {
-    const d = X[cur], a = d.sale - d.feed, lo = Math.min(0, a, d.cap), span = d.sale - lo;
+    const d = X[cur], T = d.sale + d.co, a = T - d.feed, lo = Math.min(0, a, d.cap), span = T - lo;
     const pos = v => (v - lo) / span * 100;
-    const pct = v => (v / d.sale * 100).toFixed(1) + '%';
+    const pct = v => (v / T * 100).toFixed(1) + '%';
     // [종류, 이름, 설명, 시작, 끝, 표시값, 다음 막대로 잇는 위치]
     const rows = [
-      ['sale', '판매가', d.saleNote, 0, d.sale, usd(d.sale), d.sale],
-      ['feed', '원료비', d.feedNote, a, d.sale, '−' + usd(d.feed), a],
-      ['marg', '요구 마진', '판매가의 ' + pct(d.margin), d.cap, a, '−' + usd(d.margin), d.cap],
-      [d.cap < 0 ? 'loss' : 'cap', '목표 가공비', d.cap < 0 ? '판매가 초과' : '판매가의 ' + pct(d.cap),
+      ['sale', 'WO3 판매', d.saleNote, 0, d.sale, usd(d.sale), d.sale],
+      ...(d.co ? [['sale', '코발트 판매', d.coNote, d.sale, T, '+' + usd(d.co), T]] : []),
+      ['feed', '원료비', d.feedNote, a, T, '−' + usd(d.feed), a],
+      ['marg', '요구 마진', '매출의 ' + pct(d.margin), d.cap, a, '−' + usd(d.margin), d.cap],
+      [d.cap < 0 ? 'loss' : 'cap', '목표 가공비', d.cap < 0 ? '매출 초과' : '매출의 ' + pct(d.cap),
        Math.min(0, d.cap), Math.max(0, d.cap), usd(d.cap), null]
     ];
     plot.className = 'wf-plot' + (d.stale ? ' stale' : '') + (play ? ' play' : '');
@@ -3401,9 +3442,11 @@ _WF_JS = """
       + (r[6] === null ? '' : '<u style="left:' + pos(r[6]) + '%"></u>')
       + '</div><div class="wf-v">' + r[5] + '</div></div>').join('');
     foot.textContent = d.stale
-      ? '참고용: ' + d.stale + (d.ref ? '. 톤 단위 조달가와 다를 수 있습니다.' : ' 기준이라 오늘 판매가와 시점이 다릅니다.')
-      : d.cap < 0 ? '원료비와 마진만으로 판매가를 넘어 가공비로 쓸 금액이 없습니다.'
+      ? '참고용: ' + d.stale + (d.ref ? '. 톤 단위 조달가와 다를 수 있습니다.' : d.stale.startsWith('원료가')
+          ? ' 기준이라 오늘 판매가와 시점이 다릅니다.' : '.')
+      : d.cap < 0 ? '원료비와 마진만으로 매출을 넘어 가공비로 쓸 금액이 없습니다.'
       : '가공비를 kg당 ' + usd(d.cap) + ' 이하로 맞추면 요구 마진이 남습니다.';
+    if (d.co) foot.textContent += ' 코발트를 팔지 않으면 ' + usd(d.capWo) + '입니다.';
     tabs.forEach((b, i) => b.setAttribute('aria-pressed', i === cur));
   }
   tabs.forEach((b, i) => b.onclick = () => { cur = i; draw(true); });
@@ -3554,7 +3597,7 @@ def build_price_web(price_data, usd_cny, hist, data_path="data/prices.json") -> 
       <h3 class="sub-h">추이</h3>
       <p class="sec-s">{note}</p>
       <div class="charts">
-      {canvas("ch_tc",  "목표 가공비 · 시장별", "$/kg-WO3 · 실선 중국 내수 · 점선 서방 · 잠정 전제")}
+      {canvas("ch_tc",  "목표 가공비 · 시장별", "$/kg-WO3 · 실선 중국 내수 · 점선 서방 · 스크랩은 코발트 판매 포함 · 잠정 전제")}
       {canvas("ch_cw",  "중국-서방 배수",                 "CIF 로테르담 APT ÷ 중국 내수 APT")}
       {canvas("ch_wo3", "WO3 · APT · 정광",               "USD/t · 중국 내수")}
       </div>
