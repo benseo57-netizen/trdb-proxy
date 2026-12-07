@@ -1439,6 +1439,9 @@ def _parse_feed(url, source_fixed=None, lang="en", is_special=False,
     out = []
     try:
         resp = requests.get(url, timeout=20, headers={"User-Agent": BROWSER_UA})
+        if resp.status_code == 429:   # 구글 요청 과다 → 잠시 쉬고 한 번 더 (검색어 52개로 늘며 발생)
+            time.sleep(8)
+            resp = requests.get(url, timeout=20, headers={"User-Agent": BROWSER_UA})
         if resp.status_code != 200:
             print(f"  [{source_fixed or url[:40]}] HTTP {resp.status_code}")
             return out
@@ -1725,7 +1728,9 @@ def collect_rss(seen: dict, smm_web: list = None) -> list:
                           cutoff=cutoff, seen_links=seen_links, max_items=50)
         total += len(got)
         raw += got
-        time.sleep(0.15)
+        if len(got) == 0:
+            print(f"    0건: {f['source'][:40]}")
+        time.sleep(0.6)
     print(f"  구글 합계: {total}건")
 
     raw.sort(key=lambda x: x.get("pub_date") or datetime.min, reverse=True)
