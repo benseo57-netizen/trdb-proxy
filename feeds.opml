@@ -133,5 +133,43 @@
 
     </outline>
 
+
+    <!-- 2026-12-07 추가: 현지어(중국·일본·베트남·유럽) 및 가격·광산 검색어 -->
+    <outline text="TRDB_현지어" title="TRDB_현지어">
+      <outline type="rss" text="钨 回收" title="钨 回收"
+        xmlUrl="https://news.google.com/rss/search?q=%E9%92%A8%20%E5%9B%9E%E6%94%B6"/>
+      <outline type="rss" text="钨价 OR 钨精矿 价格" title="钨价 OR 钨精矿 价格"
+        xmlUrl="https://news.google.com/rss/search?q=%E9%92%A8%E4%BB%B7%20OR%20%E9%92%A8%E7%B2%BE%E7%9F%BF%20%E4%BB%B7%E6%A0%BC"/>
+      <outline type="rss" text="仲钨酸铵" title="仲钨酸铵"
+        xmlUrl="https://news.google.com/rss/search?q=%E4%BB%B2%E9%92%A8%E9%85%B8%E9%93%B5"/>
+      <outline type="rss" text="硬质合金 回收 OR 废硬质合金" title="硬质合金 回收 OR 废硬质合金"
+        xmlUrl="https://news.google.com/rss/search?q=%E7%A1%AC%E8%B4%A8%E5%90%88%E9%87%91%20%E5%9B%9E%E6%94%B6%20OR%20%E5%BA%9F%E7%A1%AC%E8%B4%A8%E5%90%88%E9%87%91"/>
+      <outline type="rss" text="钨 出口管制 OR 钨 开采总量" title="钨 出口管制 OR 钨 开采总量"
+        xmlUrl="https://news.google.com/rss/search?q=%E9%92%A8%20%E5%87%BA%E5%8F%A3%E7%AE%A1%E5%88%B6%20OR%20%E9%92%A8%20%E5%BC%80%E9%87%87%E6%80%BB%E9%87%8F"/>
+      <outline type="rss" text="厦门钨业 OR 章源钨业 OR 江钨" title="厦门钨业 OR 章源钨业 OR 江钨"
+        xmlUrl="https://news.google.com/rss/search?q=%E5%8E%A6%E9%97%A8%E9%92%A8%E4%B8%9A%20OR%20%E7%AB%A0%E6%BA%90%E9%92%A8%E4%B8%9A%20OR%20%E6%B1%9F%E9%92%A8"/>
+      <outline type="rss" text="タングステン リサイクル" title="タングステン リサイクル"
+        xmlUrl="https://news.google.com/rss/search?q=%E3%82%BF%E3%83%B3%E3%82%B0%E3%82%B9%E3%83%86%E3%83%B3%20%E3%83%AA%E3%82%B5%E3%82%A4%E3%82%AF%E3%83%AB"/>
+      <outline type="rss" text="超硬工具 リサイクル OR 超硬スクラップ" title="超硬工具 リサイクル OR 超硬スクラップ"
+        xmlUrl="https://news.google.com/rss/search?q=%E8%B6%85%E7%A1%AC%E5%B7%A5%E5%85%B7%20%E3%83%AA%E3%82%B5%E3%82%A4%E3%82%AF%E3%83%AB%20OR%20%E8%B6%85%E7%A1%AC%E3%82%B9%E3%82%AF%E3%83%A9%E3%83%83%E3%83%97"/>
+      <outline type="rss" text="タングステン 価格" title="タングステン 価格"
+        xmlUrl="https://news.google.com/rss/search?q=%E3%82%BF%E3%83%B3%E3%82%B0%E3%82%B9%E3%83%86%E3%83%B3%20%E4%BE%A1%E6%A0%BC"/>
+      <outline type="rss" text="vonfram Núi Pháo OR Masan vonfram" title="vonfram Núi Pháo OR Masan vonfram"
+        xmlUrl="https://news.google.com/rss/search?q=vonfram%20N%C3%BAi%20Ph%C3%A1o%20OR%20Masan%20vonfram"/>
+      <outline type="rss" text="Wolfram Recycling OR Hartmetall Recycling" title="Wolfram Recycling OR Hartmetall Recycling"
+        xmlUrl="https://news.google.com/rss/search?q=Wolfram%20Recycling%20OR%20Hartmetall%20Recycling"/>
+      <outline type="rss" text="volfrâmio Panasqueira OR wolfram Mittersill" title="volfrâmio Panasqueira OR wolfram Mittersill"
+        xmlUrl="https://news.google.com/rss/search?q=volfr%C3%A2mio%20Panasqueira%20OR%20wolfram%20Mittersill"/>
+      <outline type="rss" text="텅스텐 가격 OR 텅스텐 정광" title="텅스텐 가격 OR 텅스텐 정광"
+        xmlUrl="https://news.google.com/rss/search?q=%ED%85%85%EC%8A%A4%ED%85%90%20%EA%B0%80%EA%B2%A9%20OR%20%ED%85%85%EC%8A%A4%ED%85%90%20%EC%A0%95%EA%B4%91"/>
+      <outline type="rss" text="초경공구 OR 초경 공구" title="초경공구 OR 초경 공구"
+        xmlUrl="https://news.google.com/rss/search?q=%EC%B4%88%EA%B2%BD%EA%B3%B5%EA%B5%AC%20OR%20%EC%B4%88%EA%B2%BD%20%EA%B3%B5%EA%B5%AC"/>
+      <outline type="rss" text="tungsten price OR APT price Rotterdam" title="tungsten price OR APT price Rotterdam"
+        xmlUrl="https://news.google.com/rss/search?q=tungsten%20price%20OR%20APT%20price%20Rotterdam"/>
+      <outline type="rss" text="tungsten mine production OR tungsten project" title="tungsten mine production OR tungsten project"
+        xmlUrl="https://news.google.com/rss/search?q=tungsten%20mine%20production%20OR%20tungsten%20project"/>
+      <outline type="rss" text="tungsten defense supply chain OR DFARS tungsten" title="tungsten defense supply chain OR DFARS tungsten"
+        xmlUrl="https://news.google.com/rss/search?q=tungsten%20defense%20supply%20chain%20OR%20DFARS%20tungsten"/>
+    </outline>
   </body>
 </opml>

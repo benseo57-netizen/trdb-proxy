@@ -270,8 +270,14 @@ def normalize_google_feed(url: str, window_days: int = 4) -> str | None:
 
     if re.search(r"[\uac00-\ud7a3]", term):
         hl, gl, ceid, lang = "ko", "KR", "KR:ko", "ko"
+    elif re.search(r"[\u3040-\u30ff]", term):          # 가나가 있으면 일본어 (한자보다 먼저 판정)
+        hl, gl, ceid, lang = "ja", "JP", "JP:ja", "ja"
     elif re.search(r"[\u4e00-\u9fff]", term):
-        hl, gl, ceid, lang = "zh-TW", "TW", "TW:zh-Hant", "zh"
+        hl, gl, ceid, lang = "zh-CN", "CN", "CN:zh-Hans", "zh"   # 본토 매체 (2026-12-07: 대만판→본토판)
+    elif re.search(r"\b(vonfram|v\u00f4nfram)\b", term, re.I):
+        hl, gl, ceid, lang = "vi", "VN", "VN:vi", "vi"
+    elif re.search(r"\b(wolfram|hartmetall)\b", term, re.I) and "tungsten" not in term.lower():
+        hl, gl, ceid, lang = "de", "DE", "DE:de", "de"
     else:
         hl, gl, ceid, lang = "en-US", "US", "US:en", "en"
 
@@ -382,7 +388,7 @@ def is_stock_noise(title: str) -> bool:
 _GATE_RE = re.compile(
     r"tungsten|텅스텐|钨|タングステン|wolfram"
     r"|scheelite|wolframite|회중석|흑중석"
-    r"|carbide|초경|硬质合金|hardmetal|hard\s*metal"
+    r"|carbide|초경|硬质合金|hardmetal|hard\s*metal|hartmetall|超硬|vonfram|volfr[aâ]mio"
     r"|\bapt\b|paratungstate|파라텅스텐|仲钨酸铵"
     r"|ferrotungsten|페로텅스텐|tungstate|텅스텐산|탄화텅스텐"
     r"|\bwo3\b|wo₃|tungsten\s*trioxide|blue\s*oxide|삼산화텅스텐",
@@ -513,7 +519,7 @@ _SCORE_PENALTY = [
     ("블랙매스", -12), ("black mass", -12), ("폐배터리", -10),
     ("이차전지", -9), ("전기차 배터리", -9), ("ess", -8),
     # 소비재
-    ("반지", -15), ("ring", -10), ("jewel", -15), ("다트", -15), ("darts", -15),
+    ("반지", -15), ("ring", -10), ("rings", -10), ("jewel", -15), ("다트", -15), ("darts", -15),
     ("낚시", -15), ("fishing", -12), ("golf", -12), ("watch", -8),
     ("전구", -12), ("filament", -10),
     # 주식·완성차
@@ -538,9 +544,24 @@ MIN_SCORE    = 5      # 텅스텐 게이트를 통과한 기사만 오므로 문
 TARGET_TOTAL = 60
 
 
+# 2026-12-07: 짧은 영문 키워드를 부분 문자열로 세던 버그 수정.
+#   'ess'(-8)가 process·business·press에, 'ring'(-10)이 manufacturing·during에,
+#   'apt'·'amt'가 adapt·capture 등에 걸려 정상 텅스텐 기사가 감점돼 대부분 탈락했다.
+#   5글자 이하 영문 키워드는 단어 단위로만 센다.
+def _kw_matcher(kw: str):
+    k = kw.strip()
+    if re.fullmatch(r"[a-z0-9.\- ]+", k) and len(k) <= 5:
+        rx = re.compile(r"(?<![a-z0-9])" + re.escape(k) + r"(?![a-z0-9])")
+        return lambda text: bool(rx.search(text))
+    return lambda text: kw in text
+
+
+_ALL_SCORE_MATCHERS = [(_kw_matcher(kw), pt) for kw, pt in _ALL_SCORES]
+
+
 def relevance_score(article: dict) -> int:
     text  = (article.get("title", "") + " " + article.get("snippet", "")).lower()
-    score = sum(pt for kw, pt in _ALL_SCORES if kw in text)
+    score = sum(pt for m, pt in _ALL_SCORE_MATCHERS if m(text))
 
     src = (article.get("source") or "").lower()
     if "smm" in src:
