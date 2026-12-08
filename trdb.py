@@ -2721,9 +2721,15 @@ FAIL_TAG = (_MSO_SP + '<span style="display:inline-block;background:#fee2e2;colo
             'margin-left:3px;vertical-align:middle;">수집실패</span>')
 
 
+# 웹에서는 접은 상태로 시작하고, 메일에서는 빼는 시세 그룹 (메일은 접기가 안 된다)
+_W_FOLD_GRPS = ("원료", "참고", "동반금속")
+
+
 def _price_rows(price_data: dict) -> str:
     rows, cur = "", None
     for r in price_data.get("spot", []):
+        if r.get("grp") in _W_FOLD_GRPS:
+            continue
         if r.get("grp") != cur:
             cur = r.get("grp")
             rows += (f'<tr><td colspan="4" style="padding:7px 14px;background:#f1f5f9;'
@@ -2762,110 +2768,6 @@ def _price_rows(price_data: dict) -> str:
                      font-weight:700;font-size:13px;color:{_pct_color(pct)};">{pct or '—'}</td>
         </tr>"""
     return rows
-
-
-# 막대 색: (원료비, 요구 마진, 목표 가공비) — 기준일 지연이면 옅은 색
-_BAR_CLR   = ("#c2570c", "#4a6fd0", "#0c7a5c")
-_BAR_STALE = ("#ecc9b0", "#c5d1ef", "#b3d6cb")
-
-
-def _email_bar(c: dict) -> str:
-    """매출(WO3 + 코발트) 전체를 100%로 둔 정지 막대. Outlook 때문에 표 + bgcolor 로만 그린다.
-    원료비+마진이 매출을 넘으면(목표 가공비 음수) 매출 안에서만 채운다."""
-    sale = c["rev"]
-    feed = min(c["feed_cost"], sale)
-    marg = min(c["margin_amt"], sale - feed)
-    parts = [(v / sale * 100, clr) for v, clr in
-             zip((feed, marg, max(c["cap"], 0)), _BAR_STALE if c["stale"] else _BAR_CLR)]
-    tds = "".join(
-        f'<td width="{p:.1f}%" height="16" bgcolor="{clr}" style="width:{p:.1f}%;height:16px;'
-        f'background-color:{clr};font-size:1px;line-height:16px;">&nbsp;</td>'
-        for p, clr in parts if p >= 0.05)
-    return (f'<table width="100%" cellpadding="0" cellspacing="0" border="0" '
-            f'style="border-collapse:collapse;table-layout:fixed;margin:7px 0 6px;"><tr>{tds}</tr></table>')
-
-
-def _spread_table(spreads: dict) -> str:
-    """목표 가공비 정지 막대 (시장 × 원료) + 핵심 지표. 메일 전용.
-    전제값을 막대 바로 아래에 매번 찍는다 — 숫자만 떼어가지 못하게."""
-    tc = spreads.get("목표원가")
-    TD  = "padding:9px 12px;border-bottom:1px solid #e8edf2;font-size:12px;"
-    TDR = TD + "text-align:right;"
-    out = ""
-
-    if tc:
-        legend = "&nbsp;&nbsp; ".join(
-            f'<span style="color:{clr};">&#9632;</span> {t}'
-            for t, clr in zip(("원료비", f"요구 마진 {tc['margin']*100:.0f}%", "목표 가공비"), _BAR_CLR))
-        body = ""
-        for mk in tc["markets"]:
-            sale = mk["sale"]
-            body += (f'<tr><td style="{TD}background:#f8fafc;color:#475569;"><b>{esc(mk["label"])}</b>'
-                     f' · 판매가 {_usd(sale) if sale else "없음"}'
-                     f' <span style="font-size:10px;color:#64748b;">{esc(mk["sale_note"])}</span></td></tr>')
-            for r in tc["rows"]:
-                c = r["cells"][mk["id"]]
-                if not c["ok"]:
-                    body += (f'<tr><td style="{TD}color:#64748b;">{esc(r["label"])} · '
-                             f'{esc(c["why"])}</td></tr>')
-                    continue
-                clr  = "#64748b" if c["stale"] else "#047857" if c["cap"] > 0 else "#b91c1c"
-                tag  = _basis_badge(c["stale"], True) if c["stale"] else ""
-                co   = f" + 코발트 {_usd(c['co'])}" if c["co"] else ""
-                wo   = f" · 코발트 제외 시 {_usd(c['cap_wo_co'])}" if c["co"] else ""
-                loss = " · <b>원료비와 마진만으로 매출 초과</b>" if c["cap"] < 0 else ""
-                body += f"""
-        <tr><td style="{TD}">
-          <table width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-            <td style="font-size:13px;font-weight:700;color:#1c1917;">{esc(r['label'])}{tag}</td>
-            <td align="right" style="text-align:right;white-space:nowrap;font-size:11px;color:#64748b;">목표 가공비
-              <b style="font-size:15px;color:{clr};">{_usd(c['cap'])}</b></td>
-          </tr></table>
-          {_email_bar(c)}
-          <span style="font-size:11px;color:#475569;">WO3 {_usd(sale)}{co} − 원료비 {_usd(c['feed_cost'])}
-            − 마진 {_usd(c['margin_amt'])}{loss}{wo}</span><br>
-          <span style="font-size:10px;color:#64748b;">원료비 = {esc(c['desc'])} · {esc(c['src'])}{" · 코발트 = " + esc(c['co_desc']) if c['co'] else ""}</span>
-        </td></tr>"""
-        prem = f" · 서방 판매가 = 로테르담 APT(함유 WO3 1kg) {tc['prem']:+.2f}(중국 WO3와 APT 가격 차이)" if tc.get("prem") else ""
-        out += f"""
-    <table width="100%" cellpadding="0" cellspacing="0" border="0"
-           style="background:#fff;border:1px solid #e2e8f0;border-collapse:collapse;margin-top:14px;">
-      <tr><td style="padding:10px 12px;background:#1c1917;color:#fff;
-          font-size:12px;font-weight:700;">목표 가공비 · $/kg-WO3 · 이 금액 안에서 가공하면 마진 {tc['margin']*100:.0f}% 확보</td></tr>
-      <tr><td style="{TD}font-size:11px;color:#475569;">{legend}<br>
-        <span style="font-size:10px;color:#64748b;">막대 전체 = 매출 100% (WO3 판매 + 코발트 판매)</span></td></tr>
-      {body}
-    </table>
-    <p style="margin:6px 2px 0;font-size:10px;color:#64748b;line-height:1.6;">
-      목표 가공비 = 매출 − 원료 매입가 − 매출×마진 (코발트 회수까지 포함한 CAPEX+OPEX) · 시장별 계산(그 시장 원료를 사서 그 시장에 판매.
-      중국 원료→서방 판매는 수출통제로 제외)<br>
-      원료 매입가 = 원료 단가 × 0.7930 ÷ (W함량 × 회수율) · 함유 WO3 기준 원료는 WO3 1kg 가격 ÷ 회수율<br>
-      {esc(tc['co_note'])}<br>
-      <b>잠정 전제</b> · 회수율 {tc['recovery']*100:.0f}%(문헌: 화학공정 약 97%) ·
-      마진 {tc['margin']*100:.0f}%(재무팀 확인 전) · 인서트 W 80%(문헌 '80% 이상', 실거래는 분석치 정산) ·
-      서방 정광 지불률 {tc['payable']*100:.0f}%(서방 장기계약 75~85%){prem}</p>"""
-
-    rows = ""
-    x = spreads.get("중서괴리")
-    if x:
-        rows += f"""
-        <tr><td style="{TD}"><b>중국-서방 배수</b><br>
-          <span style="color:#8f9ba8;font-size:11px;">{esc(x['desc'])}</span><br>
-          <span style="color:#94a3b8;font-size:10px;">{esc(x['note'])}</span></td>
-          <td style="{TDR}font-size:15px;font-weight:700;color:#b91c1c;">{x['x']:.2f}배</td></tr>"""
-    r = spreads.get("재생가격비")
-    if r:
-        rows += f"""
-        <tr><td style="{TD}"><b>재생품 가격비</b><br>
-          <span style="color:#8f9ba8;font-size:11px;">{esc(r['desc'])}</span></td>
-          <td style="{TDR}font-size:15px;font-weight:700;color:#0f2744;">{r['pct']:.1f}%</td></tr>"""
-    if rows:
-        out += f"""
-    <table width="100%" cellpadding="0" cellspacing="0" border="0"
-           style="background:#fff;border:1px solid #e2e8f0;border-collapse:collapse;margin-top:14px;">
-      <tbody>{rows}</tbody>
-    </table>"""
-    return out
 
 
 # ============================================================
@@ -3239,9 +3141,6 @@ def _w_spread_badges(spreads: dict) -> str:
     if r:
         out += pill(f"재생품 가격비 {r['pct']:.1f}%", "flat")
     return out
-
-
-_W_FOLD_GRPS = ("원료", "참고", "동반금속")         # 웹에서 접은 상태로 시작하는 시세 그룹
 
 
 def _w_price_rows(price_data: dict, folded: bool = False) -> str:
@@ -3955,7 +3854,7 @@ def build_email(data, price_data=None, usd_cny=7.15, web_url=""):
     trends  = data.get("trends", [])
     preheader = " · ".join(t.get("title", "") for t in trends[:3])[:140]
 
-    # 1) 시세 (표 내용은 기존 그대로)
+    # 1) 시세 (판매 제품·벤치마크만. 원료 시세와 목표 가공비는 웹으로 보낸다)
     price_sec = ""
     if price_data:
         price_sec = _email_sec("텅스텐 시세", "SMM") + f"""
@@ -3981,9 +3880,13 @@ def build_email(data, price_data=None, usd_cny=7.15, web_url=""):
         </tr></thead>
         <tbody>{_price_rows(price_data)}</tbody>
       </table>
-      {_spread_table(spreads)}
+      <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:12px;"><tr>
+        <td align="center" bgcolor="#fff7ed" style="background-color:#fff7ed;border:1px solid #fdba74;padding:12px;">
+          <a href="{web_url}#price" target="_blank"
+             style="font-size:13px;font-weight:700;color:#9a3412;text-decoration:none;{_EF}">원료 시세 · 목표 가공비 자세히 보기 &rarr;</a>
+        </td></tr></table>
       <p style="margin:10px 6px 0;color:#94a3b8;font-size:11px;text-align:right;{_EF}">
-        현물 <b>SMM</b> (metal.com) · 로테르담 APT는 CIF 기준</p>
+        목표 가공비는 잠정 전제 기반 · 현물 <b>SMM</b> (metal.com) · 로테르담 APT는 CIF 기준</p>
     </td>
   </tr>"""
 
