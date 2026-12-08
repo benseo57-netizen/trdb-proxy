@@ -702,14 +702,17 @@ def make_basis(date_str: str = None, suffix: str = "고시") -> tuple:
     return (f"{d.month:02d}.{d.day:02d} {suffix}", lag >= 4)
 
 
+_MSO_SP = "<!--[if mso]>&nbsp;<![endif]-->"      # 아웃룩은 span 여백을 무시해서 공백으로 띄운다
+
+
 def _basis_badge(text: str, stale: bool = False) -> str:
     if not text:
         return ""
     bg, fg = ("#fef3c7", "#92400e") if stale else ("#e0f2fe", "#075985")
-    return (f'<span style="display:inline-block;background:{bg};color:{fg};'
+    return (f'{_MSO_SP}<span style="display:inline-block;background:{bg};color:{fg};'
             f'font-size:9px;font-weight:700;padding:1px 5px;border-radius:3px;'
             f'margin-left:4px;vertical-align:middle;white-space:nowrap;">'
-            f'{esc(text)}</span>')
+            f'{_MSO_SP}{esc(text)}{_MSO_SP}</span>')
 
 
 def get_usd_cny_rate() -> float:
@@ -2681,16 +2684,15 @@ def analyze(articles, price_data: dict = None, usd_cny: float = 7.15, recent: li
 # ============================================================
 def _spread_badges(spreads: dict) -> str:
     """헤드라인 배지 — 중국-서방 배수가 맨 앞 (사업 성립을 가르는 지표)."""
-    out = ""
+    out = []
 
     def badge(txt, clr):
-        return (f'<span style="display:inline-block;background:{clr};color:#fff;'
-                f'font-size:11px;font-weight:700;padding:4px 10px;'
-                f'border-radius:4px;margin:0 6px 4px 0;">{esc(txt)}</span>')
+        return (f'<td bgcolor="{clr}" style="background-color:{clr};color:#ffffff;font-size:11px;'
+                f'font-weight:700;line-height:16px;padding:4px 10px;border-radius:4px;{_EF}">{esc(txt)}</td>')
 
     x = spreads.get("중서괴리")
     if x:
-        out += badge(f"중국-서방 {x['x']:.2f}배", "#b91c1c")
+        out.append(badge(f"중국-서방 {x['x']:.2f}배", "#b91c1c"))
     tc = spreads.get("목표원가")
     if tc:
         for mk in tc["markets"]:
@@ -2699,16 +2701,22 @@ def _spread_badges(spreads: dict) -> str:
             if not ok:
                 continue
             r, c = max(ok, key=lambda x: x[1]["cap"])
-            out += badge(f"목표 가공비 {mk['label']}·{r['label']} {_usd(c['cap'])}/kg-WO3"
+            out.append(badge(f"목표 가공비 {mk['label']}·{r['label']} {_usd(c['cap'])}/kg-WO3"
                          + (f" ({c['stale']})" if c["stale"] else ""),
-                         "#78716c" if c["stale"] else "#047857" if c["cap"] > 0 else "#b91c1c")
+                         "#78716c" if c["stale"] else "#047857" if c["cap"] > 0 else "#b91c1c"))
     r = spreads.get("재생가격비")
     if r:
-        out += badge(f"재생품 가격비 {r['pct']:.1f}%", "#475569")
-    return out
+        out.append(badge(f"재생품 가격비 {r['pct']:.1f}%", "#475569"))
+    # 한 줄에 2개씩, 빈 칸·빈 줄로 띄운다 (아웃룩은 margin 을 무시)
+    html = ""
+    for k in range(0, len(out), 2):
+        html += ('<table cellpadding="0" cellspacing="0" border="0"><tr>'
+                 + '<td width="6" style="width:6px;font-size:1px;">&nbsp;</td>'.join(out[k:k + 2])
+                 + '</tr><tr><td height="5" style="height:5px;font-size:1px;line-height:5px;">&nbsp;</td></tr></table>')
+    return html
 
 
-FAIL_TAG = ('<span style="display:inline-block;background:#fee2e2;color:#b91c1c;'
+FAIL_TAG = (_MSO_SP + '<span style="display:inline-block;background:#fee2e2;color:#b91c1c;'
             'font-size:9px;font-weight:700;padding:1px 5px;border-radius:3px;'
             'margin-left:3px;vertical-align:middle;">수집실패</span>')
 
@@ -3067,6 +3075,9 @@ _WEB_CSS = """
   .chart h3{margin:0;font-size:15px;font-weight:700;letter-spacing:-.02em}
   .chart .sec-s{margin:3px 0 12px;font-size:12px}
   .cv{position:relative;height:240px}
+  .cv-t{font-size:12px;font-weight:700;color:var(--ink-2)}
+  .cv-t+.cv.half{height:130px} .cv.half+.cv-t{margin-top:8px}
+  .fold-sec{margin-top:12px}
 
 
   /* ---- 그래프 가로 배치: 넓은 화면은 3열(본문보다 넓게), 좁은 화면은 1열 ---- */
@@ -3078,7 +3089,7 @@ _WEB_CSS = """
             width:min(1240px,calc(100vw - 48px));
             margin-left:calc(50% - min(620px,50vw - 24px))}
     .charts .chart{padding:18px 18px 12px}
-    .charts .cv{height:260px}
+    .charts .cv{height:306px}
   }
 
   /* ---- 기사 ---- */
@@ -3230,10 +3241,15 @@ def _w_spread_badges(spreads: dict) -> str:
     return out
 
 
-def _w_price_rows(price_data: dict) -> str:
+_W_FOLD_GRPS = ("원료", "참고", "동반금속")         # 웹에서 접은 상태로 시작하는 시세 그룹
+
+
+def _w_price_rows(price_data: dict, folded: bool = False) -> str:
     rows, cur = "", None
     dash = '<span class="sub">—</span>'
     for r in price_data.get("spot", []):
+        if (r.get("grp") in _W_FOLD_GRPS) != folded:
+            continue
         if r.get("grp") != cur:
             cur = r.get("grp")
             rows += f'<tr class="grp"><td colspan="4">{esc(cur)}</td></tr>'
@@ -3335,8 +3351,8 @@ def _w_spread_table(spreads: dict) -> str:
         </tr>"""
         prem = (f" · 서방 판매가 = 로테르담 APT(함유 WO3 1kg) {tc['prem']:+.2f}(중국 WO3와 APT 가격 차이)"
                 if tc.get("prem") else "")
-        out += _w_waterfall(tc) + f"""
-    <div class="stack tbl panel">
+        out += f"""
+    <div class="tbl panel">
       <div class="mx-title">목표 가공비 상세
         <span>$/kg-WO3 · CAPEX+OPEX 포함</span></div>
       <table class="px wide {'c2' if len(mks) == 2 else 'c3'}">
@@ -3469,52 +3485,83 @@ _CHART_JS = """
   Chart.defaults.font.family = css.getPropertyValue('--font').trim();
   Chart.defaults.color = css.getPropertyValue('--ink-3').trim();
   const solid = D.labels.length > 20 ? 0 : 3;
-  const ds = (label, data, color, dash) => ({
+  const ds = (label, data, color) => ({
     label, data, borderColor: color, backgroundColor: color,
-    borderDash: dash ? [5, 4] : [], tension: .3,
+    tension: .3,
     borderWidth: 2.25, pointRadius: solid, pointHoverRadius: 5, spanGaps: false
   });
-  const opts = (fmt) => ({
-    responsive: true, maintainAspectRatio: false,
+  // 선 오른쪽 끝에 최신 수치를 적는다 (겹치면 위아래로 벌림)
+  const endLabels = (full, named) => ({ id: 'endLabels', afterDatasetsDraw(ch) {
+    const g = ch.ctx, A = ch.chartArea, L = [];
+    ch.data.datasets.forEach((d, i) => {
+      let k = d.data.length - 1;
+      while (k >= 0 && d.data[k] == null) k--;
+      if (k < 0) return;
+      const p = ch.getDatasetMeta(i).data[k];
+      L.push({ x: p.x, y0: p.y, y: p.y, c: d.borderColor,
+               t: (named ? d.label + ' ' : '') + full(d.data[k]) });
+    });
+    L.sort((a, b) => a.y - b.y);
+    const H = 15, lo = A.top + 4, hi = A.bottom - 2;
+    L.forEach((l, i) => { l.y = Math.max(l.y, i ? L[i-1].y + H : lo); });
+    for (let i = L.length - 1; i >= 0; i--)
+      L[i].y = Math.min(L[i].y, i === L.length - 1 ? hi : L[i+1].y - H);
+    g.save();
+    g.font = '700 12px ' + Chart.defaults.font.family; g.textBaseline = 'middle';
+    L.forEach(l => {
+      g.fillStyle = g.strokeStyle = l.c;
+      g.beginPath(); g.arc(l.x, l.y0, 3.5, 0, 7); g.fill();
+      g.beginPath(); g.moveTo(l.x + 4, l.y0); g.lineTo(A.right + 9, l.y); g.stroke();
+      g.fillStyle = INK; g.fillText(l.t, A.right + 12, l.y);
+    });
+    g.restore();
+  }});
+  const opts = (fmt, pad) => ({
+    responsive: true, maintainAspectRatio: false, layout: { padding: { right: pad, top: 6 } },
     interaction: { mode: 'index', intersect: false },
     plugins: {
-      legend: { labels: { usePointStyle: true, boxWidth: 8, boxHeight: 8,
-                          font: { size: 12 } } },
+      legend: { display: false },          // 선 끝에 이름과 수치가 있다
       tooltip: { padding: 10, cornerRadius: 10,
         callbacks: { label: c => c.dataset.label + ': '
         + (c.parsed.y == null ? '—' : fmt(c.parsed.y)) } }
     },
     scales: {
       y: { grid: { color: 'rgba(128,140,160,.16)' }, border: { display: false },
-           ticks: { font: { size: 11 }, callback: v => fmt(v) } },
+           ticks: { maxTicksLimit: 5, font: { size: 11 }, callback: v => fmt(v) } },
       x: { grid: { display: false },
            ticks: { maxRotation: 0, autoSkipPadding: 20, font: { size: 11 } } }
     }
   });
   const money = v => '$' + (v >= 1000 ? (v/1000).toFixed(1).replace(/\\.0$/, '') + 'k' : v.toFixed(0));
-  const draw = (id, sets, fmt) => {
+  const full = v => '$' + Math.round(v).toLocaleString('en-US');
+  const usd  = v => (v < 0 ? '-$' : '$') + Math.abs(v).toFixed(Math.abs(v) < 10 && v % 1 ? 1 : 0);
+  const usd2 = v => (v < 0 ? '-$' : '$') + Math.abs(v).toFixed(2);
+  const draw = (id, sets, fmt, lab, named) => {
     const el = document.getElementById(id);
     if (!el) return;
+    const g = el.getContext('2d');
+    g.font = '700 12px ' + Chart.defaults.font.family;
+    const w = Math.max(0, ...sets.map(d => {
+      const v = d.data.filter(x => x != null).pop();
+      return v == null ? 0 : g.measureText((named ? d.label + ' ' : '') + lab(v)).width;
+    }));
+    const o = opts(fmt, w + 20);
+    o.plugins.tooltip.callbacks.label = c => c.dataset.label + ': ' + (c.parsed.y == null ? '-' : lab(c.parsed.y));
     new Chart(el, { type:'line', data:{ labels: D.labels, datasets: sets },
-                    options: opts(fmt) });
+                    options: o, plugins: [endLabels(lab, named)] });
   };
-  const usd = v => '$' + v.toFixed(0);
-  draw('ch_tc', [
-    ds('중국·슬러지', D.tc_sludge_cn,  '#0f9d76', false),
-    ds('중국·인서트', D.tc_insert_cn,  '#f59e0b', false),
-    ds('중국·정광',   D.tc_conc_cn,    '#2f6bff', false),
-    ds('서방·슬러지', D.tc_sludge_west,'#0f9d76', true),
-    ds('서방·인서트', D.tc_insert_west,'#f59e0b', true),
-    ds('서방·정광',   D.tc_conc_west,  '#2f6bff', true)
-  ], usd);
-  draw('ch_cw', [
-    ds('중국-서방 배수', D.cn_west_x, '#d6453c', false)
-  ], v => v.toFixed(2) + 'x');
-  draw('ch_wo3', [
-    ds('WO3 (중국 내수)', D.wo3,    INK, false),
-    ds('APT (중국 내수)', D.apt_cn, '#a8a29e', true),
-    ds('정광 65%',        D.conc65, '#d69a4a', true)
-  ], money);
+  draw('ch_wo3', [ds('WO3', D.wo3, '#c2570c')], money, full, false);
+  draw('ch_apt', [
+    ds('로테르담', D.apt_rott_t, '#2f6bff'),
+    ds('중국',     D.apt_cn,     '#c2570c')
+  ], money, full, true);
+  const tc = m => [
+    ds('슬러지', D['tc_sludge_' + m], '#0f9d76'),
+    ds('인서트', D['tc_insert_' + m], '#f59e0b'),
+    ds('정광',   D['tc_conc_' + m],   '#2f6bff')
+  ];
+  draw('ch_tc_cn',   tc('cn'),   usd, usd2, true);
+  draw('ch_tc_west', tc('west'), usd, usd2, true);
 })();
 """
 
@@ -3569,7 +3616,7 @@ def build_price_web(price_data, usd_cny, hist, data_path="data/prices.json") -> 
 
     n_extra = sum(1 for _, en, _ in LIST_EXTRAS if en in extras)
     extras_block = f"""
-      <details class="stack">
+      <details class="fold-sec">
         <summary class="more">나머지 품목 {n_extra}건 보기</summary>
         <div class="fold tbl panel"><table class="px wide c2"><tbody>{ex_rows}</tbody></table></div>
       </details>""" if ex_rows else ""
@@ -3577,17 +3624,23 @@ def build_price_web(price_data, usd_cny, hist, data_path="data/prices.json") -> 
     recent = (hist or [])[-30:]
     n = len(recent)
     CD = {"labels": [h["date"][5:] for h in recent]}
-    for k in ("wo3", "apt_cn", "conc65", "cn_west_x"):
+    for k in ("wo3", "apt_cn"):
         CD[k] = [h.get(k) for h in recent]
+    # 로테르담 APT 는 $/mtu 고시 → 중국 내수와 같은 축에 놓으려고 USD/t 로 환산
+    CD["apt_rott_t"] = [round(h["apt_rott"] * MTU_PER_T) if h.get("apt_rott") else None for h in recent]
     for k in ("tc_sludge_cn", "tc_insert_cn", "tc_conc_cn", "tc_sludge_west", "tc_insert_west", "tc_conc_west"):
         CD[k] = [h.get(k) for h in recent]
 
-    def canvas(cid, title, sub):
+    def canvas(title, sub, *parts):
+        """parts: (canvas id, 소제목). 2개면 카드 안에서 위아래로 나눈다."""
+        cvs = "".join((f'<div class="cv-t">{t}</div>' if t else "")
+                      + f'<div class="cv{" half" if len(parts) > 1 else ""}"><canvas id="{cid}"></canvas></div>'
+                      for cid, t in parts)
         return f"""
       <div class="chart panel">
         <h3>{title}</h3>
         <p class="sec-s">{sub}</p>
-        <div class="cv"><canvas id="{cid}"></canvas></div>
+        {cvs}
       </div>"""
 
     note = ("데이터가 하루치입니다. 며칠 누적되면 추세가 보입니다."
@@ -3597,12 +3650,25 @@ def build_price_web(price_data, usd_cny, hist, data_path="data/prices.json") -> 
       <h3 class="sub-h">추이</h3>
       <p class="sec-s">{note}</p>
       <div class="charts">
-      {canvas("ch_tc",  "목표 가공비 · 시장별", "$/kg-WO3 · 실선 중국 내수 · 점선 서방 · 스크랩은 코발트 판매 포함 · 잠정 전제")}
-      {canvas("ch_cw",  "중국-서방 배수",                 "CIF 로테르담 APT ÷ 중국 내수 APT")}
-      {canvas("ch_wo3", "WO3 · APT · 정광",               "USD/t · 중국 내수")}
+      {canvas("WO3 산화텅스텐", "USD/t · 중국 내수", ("ch_wo3", ""))}
+      {canvas("APT", f"USD/t · 로테르담은 $/mtu × {MTU_PER_T} 환산", ("ch_apt", ""))}
+      {canvas("목표 가공비 · 시장별", "$/kg-WO3 · 스크랩은 코발트 판매 포함 · 잠정 전제",
+              ("ch_tc_cn", "중국 내수"), ("ch_tc_west", "서방"))}
       </div>
       <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
       <script>{_CHART_JS.replace("__CD__", json.dumps(CD, ensure_ascii=False))}</script>"""
+
+    thead = ('<thead><tr><th>품목</th><th class="r">고시가</th>'
+             '<th class="r">W 환산</th><th class="r">등락</th></tr></thead>')
+    n_fail = sum(1 for r in price_data.get("spot", [])
+                 if r.get("grp") in _W_FOLD_GRPS and r.get("status") != "OK")
+    fail_txt = f' <span class="tag fail">수집실패 {n_fail}건</span>' if n_fail else ""
+    tc, detail = spreads.get("목표원가"), _w_spread_table(spreads)
+    if detail:
+        detail = f"""<details class="fold-sec">
+      <summary class="more">목표 가공비 상세 · 중국-서방 배수 · 재생품 가격비 보기</summary>
+      <div class="fold">{detail}</div>
+    </details>"""
 
     return f"""
   <section class="sec" id="price">
@@ -3614,15 +3680,21 @@ def build_price_web(price_data, usd_cny, hist, data_path="data/prices.json") -> 
     </div>
     <div class="tbl panel">
       <table class="px wide c3">
-        <thead><tr>
-          <th>품목</th><th class="r">고시가</th><th class="r">W 환산</th><th class="r">등락</th>
-        </tr></thead>
+        {thead}
         <tbody>{_w_price_rows(price_data)}</tbody>
       </table>
     </div>
-    {_w_spread_table(spreads)}
-    {extras_block}
+    <details class="fold-sec">
+      <summary class="more">원료 · 참고 · 동반금속 시세 보기{fail_txt}</summary>
+      <div class="fold">
+        <div class="tbl panel"><table class="px wide c3">{thead}
+          <tbody>{_w_price_rows(price_data, True)}</tbody></table></div>
+        {extras_block}
+      </div>
+    </details>
     {charts}
+    {_w_waterfall(tc) if tc else ""}
+    {detail}
   </section>
   <script>{_CSV_JS.replace("__DATA__", data_path)}</script>"""
 
@@ -3892,7 +3964,8 @@ def build_email(data, price_data=None, usd_cny=7.15, web_url=""):
       <p style="margin:0 0 4px;font-size:12px;color:#64748b;padding:0 6px;{_EF}">
         {now_kst():%Y.%m.%d} · 증치세 제외 · USD/CNY {usd_cny:.2f} ·
         W 환산은 회수율 미반영 이론치</p>
-      <p style="margin:0 0 12px;padding:0 6px;">{_spread_badges(spreads) or '&nbsp;'}</p>
+      <table width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+        <td style="padding:4px 6px 8px;">{_spread_badges(spreads) or '&nbsp;'}</td></tr></table>
       <table width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff"
              style="font-size:13px;background:#ffffff;border:1px solid #e2e8f0;
                     border-collapse:collapse;">
