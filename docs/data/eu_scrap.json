@@ -7,10 +7,10 @@
   "url": "https://news.metal.com/en/newscontent/77M76DATNPSSTRSPQV4LDBD2DLOISEXFVVVWEJY-apt-sentiment-lags-behind-in-following-the-rise-scrap-stockpiling-before-the-holiday-pushes-up-prices-european-tungsten"
  },
  "scrap_slg_eu": {
-  "eur": 58.0,
-  "date": "2026-12-08",
+  "eur": 36.0,
+  "date": "2026-12-05",
   "how": "매입상",
-  "source": "vhm-hartmetall.de €54~62/kg",
+  "source": "vhm-hartmetall.de €32~40/kg",
   "url": "https://www.vhm-hartmetall.de/aktueller-hartmetall-preis"
  }
 }

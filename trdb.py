@@ -7,7 +7,7 @@ BRDB와 달라진 핵심
      '목표 가공비'를 매일 산출한다.
        목표 가공비 = WO3 판매가 + 코발트 판매 − 원료 매입가 − 요구 마진
        원료 매입가    = 원료 시세 × (WO3 1kg에 필요한 원료 kg)
-                      = 원료 시세 × 0.7930 ÷ (원료 W함량 × 회수율)
+                      = 원료 시세 ÷ (원료 WO3 환산 함량 × 회수율)
      시장별로 따로 계산한다 — 그 시장의 원료를 사서 그 시장에 판다.
        중국 내수 : SMM 중국 원료가 → SMM 중국 WO3
        서방      : 유럽 스크랩 시세 / 로테르담 APT × 정광 지불률
@@ -102,23 +102,27 @@ def utcnow() -> datetime:
 #         볼치                          = 0.845   ← 가정치 (표시용)
 #         연삭 슬러지는 함량 편차가 커서 아래 TARGET_COST 에서 따로 관리
 #   lo/hi: 파싱 오류 방지용 허용 범위
+W_IN_WO3 = 183.84 / 231.84          # 0.7930
+# "wo3" = 함유 WO3 비율. 시장 관행대로 WO3 기준으로 계산한다.
+# 초경 스크랩·WC 분말은 실제로는 WO3가 아니라 WC라서, 함유 W를 WO3로 바꾼 '환산' 함량이다.
+# WC는 산소가 없어 같은 무게에 W가 더 많으므로 환산 함량이 100%를 넘을 수 있다.
 SPOT_TARGETS = [
     # ── 판매 제품 ──
     {"key": "wo3",        "name": "WO3 산화텅스텐",    "name_en": "Tungsten Oxide",
-     "pid": "202209270001", "unit": "USD/t",     "w": 0.7930, "lo": 5_000, "hi": 500_000, "grp": "판매 제품"},
+     "pid": "202209270001", "unit": "USD/t",     "wo3": 1.0, "wo3_note": "WO3 100%", "lo": 5_000, "hi": 500_000, "grp": "판매 제품"},
     # ── 벤치마크 ──
     {"key": "apt_cn",     "name": "APT (중국 내수)",   "name_en": "Ammonium Paratungstate",
-     "pid": "201308090018", "unit": "USD/t",     "w": 0.7017, "lo": 5_000, "hi": 500_000, "grp": "벤치마크"},
+     "pid": "201308090018", "unit": "USD/t",     "wo3": 0.885, "wo3_note": "WO3 88.5%", "lo": 5_000, "hi": 500_000, "grp": "벤치마크"},
     {"key": "apt_rott",   "name": "APT (CIF 로테르담)", "name_en": "CIF Rotterdam 88.5% APT",
-     "pid": "202511260001", "unit": "USD/mtu",   "w": 0.7017, "lo": 100,   "hi": 20_000,  "grp": "벤치마크",
+     "pid": "202511260001", "unit": "USD/mtu",   "wo3": 0.885, "wo3_note": "WO3 88.5%", "lo": 100,   "hi": 20_000,  "grp": "벤치마크",
      "novat": True},
     # ── 원료 ──
     {"key": "scrap_sludge","name": "연삭 슬러지",      "name_en": "Tungsten Steel Scrap from Grinding Process",
-     "pid": "202206070003", "unit": "USD/kg",    "w": None,   "lo": 0.05,  "hi": 200,     "grp": "원료"},
+     "pid": "202206070003", "unit": "USD/kg",    "wo3": None, "wo3_note": "WO3 80% 이상 (SMM 규격)",   "lo": 0.05,  "hi": 200,     "grp": "원료"},
     {"key": "scrap_cnc",  "name": "폐 CNC 인서트",     "name_en": "Waste CNC Blades",
-     "pid": "202307200004", "unit": "USD/kg",    "w": 0.80,   "lo": 2,     "hi": 1_000,   "grp": "원료"},
+     "pid": "202307200004", "unit": "USD/kg",    "wo3": 0.80 / W_IN_WO3, "wo3_note": "WO3 환산 100.9% (W 80% 가정)",   "lo": 2,     "hi": 1_000,   "grp": "원료"},
     {"key": "scrap_ins_eu","name": "폐 인서트 (유럽)", "name_en": "Tungsten Carbide Inserts Scrap, in-whs Europe",
-     "pid": "202602030003", "unit": "USD/kg",    "w": 0.80,   "lo": 2,     "hi": 1_000,   "grp": "원료",
+     "pid": "202602030003", "unit": "USD/kg",    "wo3": 0.80 / W_IN_WO3, "wo3_note": "WO3 환산 100.9% (W 80% 가정)",   "lo": 2,     "hi": 1_000,   "grp": "원료",
      "novat": True, "eur": True, "manual": True,
      # 신규 품목이라 옛 사이트(www-old)에 없고 새 사이트는 로그인/500 오류.
      # 고시 페이지는 건너뛰고 아래 순서로 구한다.
@@ -129,21 +133,21 @@ SPOT_TARGETS = [
      "skip_page": True,
      "url": "https://www.metal.com/tungsten/202602030003"},
     {"key": "scrap_slg_eu","name": "연삭 슬러지 (독일 매입상)", "name_en": "Hartmetallschlamm, vhm-hartmetall.de",
-     "pid": "", "unit": "USD/kg",    "w": 0.6344, "lo": 2,     "hi": 1_000,   "grp": "원료",
+     "pid": "", "unit": "USD/kg",    "wo3": 0.80, "wo3_note": "WO3 80% 가정", "lo": 2,     "hi": 1_000,   "grp": "원료",
      # 서방 슬러지는 공식 고시가 없어 독일 매입상 공개 매입가(범위 중간값)를 참고로 쓴다.
-     # 소량 매입가라 톤 단위 조달가와 다르다. W 함량은 SMM 슬러지 규격 WO3 80% 가정.
+     # 소량 매입가라 톤 단위 조달가와 다르다. 함량은 SMM 슬러지 규격 WO3 80% 가정.
      "novat": True, "eur": True, "manual": True, "skip_page": True, "dealer": True,
      "ref": "소량 매입가 · WO3 80% 가정", "src_name": "독일 vhm-hartmetall",
      "url": "https://www.vhm-hartmetall.de/aktueller-hartmetall-preis"},
     {"key": "scrap_ball", "name": "폐 볼치",           "name_en": "Waste Ball Teeth",
-     "pid": "202511190007", "unit": "USD/kg",    "w": 0.845,  "lo": 2,     "hi": 1_000,   "grp": "원료"},
+     "pid": "202511190007", "unit": "USD/kg",    "wo3": 0.845 / W_IN_WO3, "wo3_note": "WO3 환산 106.6% (W 84.5% 가정)",  "lo": 2,     "hi": 1_000,   "grp": "원료"},
     {"key": "conc65",     "name": "흑중석 정광 65%",   "name_en": "Wolframite Concentrate 65%",
-     "pid": "201308090016", "unit": "USD/std t", "w": 0.5154, "lo": 2_000, "hi": 400_000, "grp": "원료"},
+     "pid": "201308090016", "unit": "USD/std t", "wo3": 0.65, "wo3_note": "WO3 65%", "lo": 2_000, "hi": 400_000, "grp": "원료"},
     # ── 참고 (경쟁 제품) ──
     {"key": "wc_new",     "name": "WC 분말 (신품)",    "name_en": "Tungsten Carbide Powder",
-     "pid": "201308090020", "unit": "USD/kg",    "w": 0.9387, "lo": 5,     "hi": 1_000,   "grp": "참고"},
+     "pid": "201308090020", "unit": "USD/kg",    "wo3": 0.9387 / W_IN_WO3, "wo3_note": "WO3 환산 118.4% (WC 순도 100% 기준)", "lo": 5,     "hi": 1_000,   "grp": "참고"},
     {"key": "wc_regen",   "name": "WC 분말 (재생)",    "name_en": "Regenerated Tungsten Carbide Powder",
-     "pid": "202307200001", "unit": "USD/kg",    "w": 0.9387, "lo": 5,     "hi": 1_000,   "grp": "참고"},
+     "pid": "202307200001", "unit": "USD/kg",    "wo3": 0.9387 / W_IN_WO3, "wo3_note": "WO3 환산 118.4% (WC 순도 100% 기준)", "lo": 5,     "hi": 1_000,   "grp": "참고"},
 ]
 
 # ------------------------------------------------------------
@@ -157,26 +161,25 @@ TARGET_COST = {
     "recovery": 0.95,   # 회수율 (문헌: Sumitomo 화학공정 약 97%, 초기 목표 95%)
     # 서방 정광 지불률 — 서방 제련소 장기계약은 로테르담 APT의 75~85% (SMM). 중간값.
     "west_conc_payable": 0.80,
-    # 코발트 부산물: 중국 원료 key → (원료 중 Co 함량, Co 회수율, W 함량). 문헌 단순평균 (2026-12-08 조사)
+    # 코발트 부산물: 중국 원료 key → (원료 중 Co 함량, Co 회수율, WO3 환산 함량). 문헌 단순평균 (2026-12-08 조사)
     #   폐 인서트 Co 8.5% = 절삭공구 스크랩 8.76 · 초경 스크랩 8.14 · WC-8Co 8 · 폐공구 6~12(중간 9)
     #             회수 91% = HNO3 침출+침전 94.9 · 침출 91.5×침전 97=88.8 · 전기화학 90 · 국내 하드스크랩 과제 90 이상
     #   슬러지    Co 6.6% = Co/W 비(5.99/60.9, 9.59/75, SMM 규격 3~8% 중간값)를 WO3 80%(W 63.4%) 기준으로 환산
     #             회수 86% = 왕수 특허 실시예 평균 96.7 · 습식 볼밀 특허 90 이상 · 열분해+HNO3 71
     #   대부분 실험실 값이다. 실제 공장 회수율과 다를 수 있다.
     "cobalt": {
-        "scrap_cnc":    (0.085, 0.91, 0.80),
-        "scrap_sludge": (0.066, 0.86, 0.6344),
+        "scrap_cnc":    (0.085, 0.91, 0.80 / W_IN_WO3),
+        "scrap_sludge": (0.066, 0.86, 0.80),
     },
-    # 원료별 시장 매핑: (표시명, 중국 원료 key, 서방 원료 key, W함량, 비고)
+    # 원료별 시장 매핑: (표시명, 중국 원료 key, 서방 원료 key, 비고)
     #   서방 정광은 시세 페이지가 없어 'conc_west' = 로테르담 APT × 지불률로 만든다.
     #   서방 슬러지는 고시 시세가 없어 독일 매입상 공개가(참고용)를 쓴다.
     "feeds": [
-        ("연삭 슬러지",     "scrap_sludge", "scrap_slg_eu", None,   "중국은 WO3 1%당 단가 고시 · 서방은 매입상 공개가"),
-        ("폐 인서트",       "scrap_cnc",    "scrap_ins_eu", 0.80,   "W 80% 가정 (실거래는 분석치 정산)"),
-        ("흑중석 정광 65%", "conc65",       "conc_west",    0.5154, "WO3 65% → W 51.5%"),
+        ("연삭 슬러지",     "scrap_sludge", "scrap_slg_eu", "중국은 WO3 1%당 단가 고시(규격 WO3 80% 이상) · 서방은 매입상 공개가, WO3 80% 가정"),
+        ("폐 인서트",       "scrap_cnc",    "scrap_ins_eu", "WO3 환산 100.9% (W 80% 가정, 실거래는 분석치 정산)"),
+        ("흑중석 정광 65%", "conc65",       "conc_west",    "WO3 65%"),
     ],
 }
-W_IN_WO3 = 183.84 / 231.84          # 0.7930
 
 SPOT_URL = "https://www-old.metal.com/Tungsten/{pid}"
 
@@ -184,7 +187,7 @@ SPOT_URL = "https://www-old.metal.com/Tungsten/{pid}"
 COBALT_TARGET = {
     "key": "co_sulph", "name": "황산코발트", "name_en": "Cobalt Sulphate",
     "url": "https://www-old.metal.com/Chemical-Compound/201102250381",
-    "unit": "USD/t", "w": None, "lo": 500, "hi": 200_000, "grp": "동반금속",
+    "unit": "USD/t", "wo3": None, "lo": 500, "hi": 200_000, "grp": "동반금속",
     "metal_content": 0.205, "metal_label": "Co",
 }
 
@@ -786,7 +789,7 @@ async def _scrape_detail(page, t: dict) -> dict:
     포함/제외 표기 순서가 품목마다 다를 수 있어 라벨에 의존하지 않고
     두 값 중 작은 쪽을 제외가로 본다 (증치세 포함 > 제외는 항상 성립)."""
     base = {"key": t["key"], "name": t["name"], "name_en": t["name_en"],
-            "unit": t["unit"], "grp": t["grp"], "w": t.get("w")}
+            "unit": t["unit"], "grp": t["grp"], "wo3": t.get("wo3"), "wo3_note": t.get("wo3_note")}
     url = t.get("url") or SPOT_URL.format(pid=t["pid"])
     try:
         await page.goto(url, wait_until="domcontentloaded", timeout=30000)
@@ -857,26 +860,25 @@ async def _scrape_detail(page, t: dict) -> dict:
         date_txt = picked.strftime("%b %d, %Y") if picked else "N/A"
         basis, stale = make_basis(date_txt)
 
-        # W 금속 환산 (USD/kg-W). 회수율 미반영 순수 함량 기준.
-        usd_kg_w = None
-        w = t.get("w")
+        # WO3 환산 (USD/kg-WO3). 함유 WO3 1kg 가격, 회수율 미반영.
+        usd_kg_wo3 = None
+        g = t.get("wo3")
         if per_wo3:
-            # WO3 1%당 단가 × 100 = 함유 WO3 1kg 가격 → ÷0.793 = 함유 W 1kg 가격
-            usd_kg_w = usd_excl * 100 / W_IN_WO3
-        elif w:
+            usd_kg_wo3 = usd_excl * 100                 # WO3 1%당 단가 × 100
+        elif g:
             u = t["unit"]
             if u == "USD/kg":
-                usd_kg_w = usd_excl / w
+                usd_kg_wo3 = usd_excl / g
             elif u in ("USD/t", "USD/std t"):
-                usd_kg_w = usd_excl / 1000.0 / w
+                usd_kg_wo3 = usd_excl / 1000.0 / g
             elif u == "USD/mtu":
-                usd_kg_w = (usd_excl * MTU_PER_T) / 1000.0 / w
+                usd_kg_wo3 = usd_excl / 10.0            # 1 mtu = WO3 10kg
 
         out = {
             **base, "url": url,
             "date": date_txt, "usd_excl": usd_excl,
             "cny_incl": cny_incl, "cny_excl": cny_excl,
-            "usd_kg_w": usd_kg_w, "change_pct": change, "per_wo3": per_wo3,
+            "usd_kg_wo3": usd_kg_wo3, "change_pct": change, "per_wo3": per_wo3,
             "eur_orig": eur_orig,
             "basis": basis, "delayed": stale, "status": "OK",
         }
@@ -998,10 +1000,10 @@ def _eur_row(t: dict, eur: float, date_str: str, how: str, src: str) -> dict:
     lag = (now_kst().date() - dt.date()).days
     usd = eur * get_eur_usd_rate()
     return {"key": t["key"], "name": t["name"], "name_en": t["name_en"],
-            "unit": t["unit"], "grp": t["grp"], "w": t.get("w"),
+            "unit": t["unit"], "grp": t["grp"], "wo3": t.get("wo3"), "wo3_note": t.get("wo3_note"),
             "url": t.get("url"), "date": dt.strftime("%b %d, %Y"),
             "usd_excl": usd, "cny_incl": None, "cny_excl": None,
-            "usd_kg_w": usd / t["w"] if t.get("w") else None,
+            "usd_kg_wo3": usd / t["wo3"] if t.get("wo3") else None,
             "change_pct": "N/A", "per_wo3": False, "eur_orig": eur,
             "basis": f"{dt.month:02d}.{dt.day:02d} {how}", "delayed": lag >= MANUAL_STALE_DAYS,
             "manual": how != "고시", "manual_src": src, "status": "OK",
@@ -1163,16 +1165,23 @@ async def _scrape_eu_news(page, t: dict) -> dict | None:
 _SLG_RE = re.compile(r"(\d{1,3},\d{2})\s*(?:€\s*)?[-–—]\s*(\d{1,3},\d{2})\s*€\s*/\s*kg", re.I)
 
 
+_SLG_OTHER = re.compile(r"fräser|bohrer|wendeschneid|widia|gemischt|hartmetallstück|analyse", re.I)
+
+
 def _parse_dealer_sludge(text: str) -> tuple | None:
-    """vhm-hartmetall 가격 페이지 → (하한, 상한, 기준일). 슬러지(schlamm) 주변 범위만 인정."""
+    """vhm-hartmetall 가격 페이지 → (하한, 상한, 기준일).
+    'schlamm' 바로 뒤의 범위만 인정한다. 사이에 다른 품목명이나 'Nach Analyse'(가격 비공개)가
+    끼면 버린다 (2026-12-09 슬러지 가격이 내려가자 옆 품목 가격을 읽은 적이 있음)."""
     ds = re.search(r"Stand:\s*(\d{2})\.(\d{2})\.(\d{4})", text)
     if not ds:
         return None
     for m in _SLG_RE.finditer(text):
-        if "schlamm" in text[max(0, m.start() - 250):m.end() + 150].lower():
-            lo, hi = (float(x.replace(",", ".")) for x in m.groups())
-            if 2 < lo <= hi < 500:
-                return lo, hi, f"{ds.group(3)}-{ds.group(2)}-{ds.group(1)}"
+        k = text.lower().rfind("schlamm", max(0, m.start() - 160), m.start())
+        if k < 0 or _SLG_OTHER.search(text[k:m.start()]):
+            continue
+        lo, hi = (float(x.replace(",", ".")) for x in m.groups())
+        if 2 < lo <= hi < 500:
+            return lo, hi, f"{ds.group(3)}-{ds.group(2)}-{ds.group(1)}"
     return None
 
 
@@ -1187,7 +1196,7 @@ async def _scrape_dealer(page, t: dict) -> dict | None:
         return None
     got = _parse_dealer_sludge(re.sub(r"\s+", " ", text))
     if not got:
-        print("(가격 파싱 실패)", end=" ")
+        print("(슬러지 가격 비공개 또는 파싱 실패)", end=" ")
         return None
     lo, hi, d = got
     src = f"vhm-hartmetall.de €{lo:g}~{hi:g}/kg"
@@ -1211,13 +1220,13 @@ async def scrape_prices() -> dict:
             try:
                 if t.get("skip_page"):
                     r = {"key": t["key"], "name": t["name"], "name_en": t["name_en"],
-                         "unit": t["unit"], "grp": t["grp"], "w": t.get("w"),
+                         "unit": t["unit"], "grp": t["grp"], "wo3": t.get("wo3"), "wo3_note": t.get("wo3_note"),
                          "status": "ERROR: 고시 페이지 없음"}
                 else:
                     r = await asyncio.wait_for(_scrape_detail(page, t), timeout=75)
             except asyncio.TimeoutError:
                 r = {"key": t["key"], "name": t["name"], "name_en": t["name_en"],
-                     "unit": t["unit"], "grp": t["grp"], "w": t.get("w"),
+                     "unit": t["unit"], "grp": t["grp"], "wo3": t.get("wo3"), "wo3_note": t.get("wo3_note"),
                      "status": "ERROR: 타임아웃(75초)"}
             if r["status"] != "OK" and t.get("manual"):
                 fn = _scrape_dealer if t.get("dealer") else _scrape_eu_news
@@ -1260,13 +1269,13 @@ def compute_target_cost(m: dict) -> dict | None:
       중국 내수 : 원료 = SMM 중국 시세        / 판매 = SMM 중국 WO3
       서방      : 원료 = 유럽 스크랩 시세,
                          정광은 로테르담 APT × 지불률(75~85%, 중간값 80%)
-                  판매 = 로테르담 APT를 함유 W 기준으로 바꾼 뒤
+                  판매 = 로테르담 APT를 함유 WO3 기준으로 바꾼 뒤
                          중국 시장의 WO3 − APT 가격 차이($/kg-WO3)를 더한다.
                          (서방 WO3 고시가 없음. 이 차이는 APT→WO3 가공비 성격이라
                           비율로 곱하면 서방 고가에 비례해 부풀려진다)
 
     원료 매입가 (제품 WO3 1kg당)
-      kg 단가 원료   : 단가 × 0.7930 ÷ (W함량 × 회수율)
+      kg 단가 원료   : 단가 ÷ (WO3 환산 함량 × 회수율)
       WO3 함유 기준  : 함유 WO3 1kg 가격 ÷ 회수율
                        (슬러지 = 1%당 단가 × 100, 서방 정광 = APT $/mtu ÷ 10 × 지불률)
     """
@@ -1294,7 +1303,7 @@ def compute_target_cost(m: dict) -> dict | None:
          "sale_note": "로테르담 APT 환산" + (f" {prem:+.2f}" if prem else "")},
     ]
 
-    def cell(key, w, sale, co_spec):
+    def cell(key, sale, co_spec):
         """원료 1종 × 시장 1곳."""
         ref = False                                     # 참고용 원료가 (배지에서 제외)
         if sale is None:
@@ -1319,9 +1328,9 @@ def compute_target_cost(m: dict) -> dict | None:
                 desc = f"WO3 {1/rec:.2f}kg × ${px:,.2f}"
             else:
                 px = r["usd_excl"] / 1000.0 if r["unit"] in ("USD/t", "USD/std t") else r["usd_excl"]
-                need = W_IN_WO3 / ((w or r["w"]) * rec)
+                need = 1 / (r["wo3"] * rec)
                 feed = need * px
-                desc = f"{need:.2f}kg × ${px:,.2f}"
+                desc = f"WO3 {r['wo3']*100:.1f}% · {need:.2f}kg × ${px:,.2f}"
             src = r.get("src_name") or "SMM " + r["name"]
             stale = f"원료가 {r.get('basis') or '기준일 불명'}" if r.get("delayed") else ""
             if r.get("ref"):
@@ -1333,8 +1342,8 @@ def compute_target_cost(m: dict) -> dict | None:
         # 제품 WO3 1kg당 투입 원료(kg) × Co 함량 × Co 회수율
         co, co_kg = 0.0, 0.0
         if co_spec:
-            grade, co_rec, w_co = co_spec
-            co_kg = W_IN_WO3 / (w_co * rec) * grade * co_rec
+            grade, co_rec, g = co_spec
+            co_kg = 1 / (g * rec) * grade * co_rec
             if co_px:
                 co = co_kg * co_px
             else:
@@ -1347,13 +1356,13 @@ def compute_target_cost(m: dict) -> dict | None:
                 "desc": desc, "src": src, "cap": cap, "stale": stale, "ref": ref}
 
     rows = []
-    for label, cn_key, west_key, w, note in TARGET_COST["feeds"]:
+    for label, cn_key, west_key, note in TARGET_COST["feeds"]:
         co_spec = TARGET_COST["cobalt"].get(cn_key)
         rows.append({
-            "label": label, "note": note, "w": w,
+            "label": label, "note": note,
             "slug": {"scrap_sludge": "sludge", "scrap_cnc": "insert", "conc65": "conc"}[cn_key],
-            "cells": {"cn":   cell(cn_key,   w, cn_sale,   co_spec),
-                      "west": cell(west_key, w, west_sale, co_spec)},
+            "cells": {"cn":   cell(cn_key,   cn_sale,   co_spec),
+                      "west": cell(west_key, west_sale, co_spec)},
         })
     return {"markets": markets, "rows": rows, "prem": prem,
             "margin": mg, "recovery": rec, "payable": payable,
@@ -1404,8 +1413,8 @@ def format_price_for_prompt(price_data: dict, usd_cny: float, spreads: dict) -> 
             L.append(f"  {r['name']}: 수집실패")
             continue
         s = f"  {r['name']}: {r['usd_excl']:,.2f} {r['unit']} | {r['change_pct']}"
-        if r.get("usd_kg_w"):
-            s += f" | W환산 ${r['usd_kg_w']:,.2f}/kg-W"
+        if r.get("usd_kg_wo3"):
+            s += f" | WO3환산 ${r['usd_kg_wo3']:,.2f}/kg-WO3"
         if r.get("usd_metal"):
             s += f" | {r['metal_label']}환산 ${r['usd_metal']:,.0f}/t"
         s += f" | 기준 {r.get('basis', 'N/A')}"
@@ -2386,7 +2395,7 @@ def _synthesize(kept: list, price_data, usd_cny) -> dict:
         price_sec = f"[당일 SMM 시세]\n{format_price_for_prompt(price_data, usd_cny, spreads)}\n"
         guide = """[시사점 5~7개 - 경영진이 읽는다는 전제로 작성]
 ① 시세 종합 (1개, 필수): '목표 가공비'와 '중국-서방 배수'를 묶어 WO3 사업성 관점. 수치 인용.
-   목표 가공비는 잠정 전제(회수율·마진·원료 W함량)에 기반한 값임을 전제로, 수준보다
+   목표 가공비는 잠정 전제(회수율·마진·원료 WO3 함량)에 기반한 값임을 전제로, 수준보다
    전일·추세 대비 변화에 집중. 목표 가공비는 시장별(중국 원료→중국 판매 / 서방 원료→서방 판매)이며, 스크랩은 코발트 판매를 포함한 값이다.
    '※ 참고용' 표시가 있는 값은 원료가 기준일이 늦거나 소량 매입가라 핵심 근거로 쓰지 말고, 인용하면 괄호 안 사유를 밝힐 것.
    중국 원료를 사서 서방에 파는 조합은 수출통제로 성립하지 않으니 그런 해석을 하지 말 것.
@@ -2741,12 +2750,12 @@ def _price_rows(price_data: dict) -> str:
 
         if ok:
             nd    = 2 if (r["unit"].startswith("USD/kg") or r["unit"] == "USD/mtu") else 0
-            unit_txt = r["unit"] + (f' · €{r["eur_orig"]:,.2f}' if r.get("eur_orig") else "")
+            unit_txt = ("USD/kg · WO3 1%당" if r.get("per_wo3") else r["unit"]) + (f' · €{r["eur_orig"]:,.2f}' if r.get("eur_orig") else "")
             price = (f'<b style="font-size:13px;">{_fmt(r["usd_excl"], "$", nd)}</b>'
                      f'<br><span style="color:#94a3b8;font-size:10px;">{esc(unit_txt)}</span>')
-            if r.get("usd_kg_w"):
-                conv = (f'<b style="font-size:12px;">${r["usd_kg_w"]:,.2f}</b>'
-                        f'<br><span style="color:#94a3b8;font-size:10px;">/kg-W</span>')
+            if r.get("usd_kg_wo3"):
+                conv = (f'<b style="font-size:12px;">${r["usd_kg_wo3"]:,.2f}</b>'
+                        f'<br><span style="color:#94a3b8;font-size:10px;">/kg-WO3</span>')
             elif r.get("usd_metal"):
                 conv = (f'<b style="font-size:12px;">{_fmt(r["usd_metal"], "$")}</b>'
                         f'<br><span style="color:#94a3b8;font-size:10px;">'
@@ -2761,7 +2770,7 @@ def _price_rows(price_data: dict) -> str:
         <tr>
           <td style="padding:11px 14px;border-bottom:1px solid #e8edf2;">
             <b style="font-size:13px;color:#0f2744;">{esc(r.get('name'))}</b>{tag}<br>
-            <span style="font-size:11px;color:#8f9ba8;">{esc(r.get('name_en', ''))}</span></td>
+            <span style="font-size:11px;color:#8f9ba8;">{esc(r.get('name_en', ''))}{" · " + esc(r["wo3_note"]) if r.get("wo3_note") else ""}</span></td>
           <td style="padding:11px 14px;border-bottom:1px solid #e8edf2;text-align:right;">{price}</td>
           <td style="padding:11px 14px;border-bottom:1px solid #e8edf2;text-align:right;">{conv}</td>
           <td style="padding:11px 14px;border-bottom:1px solid #e8edf2;text-align:center;
@@ -2900,6 +2909,7 @@ _WEB_CSS = """
                      font-weight:700;padding:9px 18px}
   .nm{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-weight:650;font-size:14px}
   .sub{margin-top:2px;font-size:12px;color:var(--ink-3);font-weight:400}
+  .sub.grade{color:var(--ink-2);font-weight:650}
   .num{font-size:15px;font-weight:700}
   .tag{font-size:10.5px;font-weight:650;padding:2px 8px;border-radius:999px;
        background:var(--accent-soft);color:var(--accent);white-space:nowrap}
@@ -3159,12 +3169,12 @@ def _w_price_rows(price_data: dict, folded: bool = False) -> str:
 
         if ok:
             nd       = 2 if (r["unit"].startswith("USD/kg") or r["unit"] == "USD/mtu") else 0
-            unit_txt = r["unit"] + (f' · €{r["eur_orig"]:,.2f}' if r.get("eur_orig") else "")
+            unit_txt = ("USD/kg · WO3 1%당" if r.get("per_wo3") else r["unit"]) + (f' · €{r["eur_orig"]:,.2f}' if r.get("eur_orig") else "")
             price = (f'<div class="num">{_fmt(r["usd_excl"], "$", nd)}</div>'
                      f'<div class="sub">{esc(unit_txt)}</div>')
-            if r.get("usd_kg_w"):
-                conv = (f'<div class="num">${r["usd_kg_w"]:,.2f}</div>'
-                        f'<div class="sub">/kg-W</div>')
+            if r.get("usd_kg_wo3"):
+                conv = (f'<div class="num">${r["usd_kg_wo3"]:,.2f}</div>'
+                        f'<div class="sub">/kg-WO3</div>')
             elif r.get("usd_metal"):
                 conv = (f'<div class="num">{_fmt(r["usd_metal"], "$")}</div>'
                         f'<div class="sub">{esc(r.get("metal_label"))} 환산</div>')
@@ -3173,10 +3183,11 @@ def _w_price_rows(price_data: dict, folded: bool = False) -> str:
         else:
             price, conv = dash, dash
 
+        grade = f'<div class="sub grade">{esc(r["wo3_note"])}</div>' if r.get("wo3_note") else ""
         rows += f"""
         <tr>
           <td><div class="nm">{esc(r.get('name'))}{tag}</div>
-              <div class="sub">{esc(r.get('name_en', ''))}</div></td>
+              <div class="sub">{esc(r.get('name_en', ''))}</div>{grade}</td>
           <td class="r">{price}</td>
           <td class="r">{conv}</td>
           <td class="r">{_w_chg(pct)}</td>
@@ -3262,10 +3273,11 @@ def _w_spread_table(spreads: dict) -> str:
     <p class="note">
       목표 가공비 = 매출 − 원료 매입가 − 매출×마진 (코발트 회수까지 포함한 CAPEX+OPEX) · 시장별 계산(그 시장 원료를 사서 그 시장에 판매.
       중국 원료→서방 판매는 수출통제로 제외)<br>
-      원료 매입가 = 원료 단가 × 0.7930 ÷ (W함량 × 회수율) · 함유 WO3 기준 원료는 WO3 1kg 가격 ÷ 회수율<br>
+      원료 매입가 = 원료 단가 ÷ (WO3 환산 함량 × 회수율) · 함유 WO3 기준 원료는 WO3 1kg 가격 ÷ 회수율<br>
       {esc(tc['co_note'])}<br>
+      WO3 환산 함량 = 함유 W ÷ 0.793. 초경은 WO3가 아닌 WC라서 환산하면 100%를 넘을 수 있음<br>
       <b>잠정 전제</b> — 회수율 {tc['recovery']*100:.0f}%(문헌: 화학공정 약 97%) ·
-      마진 {tc['margin']*100:.0f}%(재무팀 확인 전) · 인서트 W 80%(문헌 '80% 이상', 실거래는 분석치 정산) ·
+      마진 {tc['margin']*100:.0f}%(재무팀 확인 전) · 인서트 WO3 환산 100.9%(W 80% ÷ 0.793, 문헌 W '80% 이상', 실거래는 분석치 정산) ·
       서방 정광 지불률 {tc['payable']*100:.0f}%(서방 장기계약 75~85%){prem}</p>"""
 
     rows = ""
@@ -3558,7 +3570,7 @@ def build_price_web(price_data, usd_cny, hist, data_path="data/prices.json") -> 
       <script>{_CHART_JS.replace("__CD__", json.dumps(CD, ensure_ascii=False))}</script>"""
 
     thead = ('<thead><tr><th>품목</th><th class="r">고시가</th>'
-             '<th class="r">W 환산</th><th class="r">등락</th></tr></thead>')
+             '<th class="r">WO3 환산</th><th class="r">등락</th></tr></thead>')
     n_fail = sum(1 for r in price_data.get("spot", [])
                  if r.get("grp") in _W_FOLD_GRPS and r.get("status") != "OK")
     fail_txt = f' <span class="tag fail">수집실패 {n_fail}건</span>' if n_fail else ""
@@ -3572,7 +3584,7 @@ def build_price_web(price_data, usd_cny, hist, data_path="data/prices.json") -> 
     return f"""
   <section class="sec" id="price">
     <h2 class="sec-h">SMM 텅스텐 시세</h2>
-    <p class="sec-s">{today} · 증치세 제외 · 품목 옆 태그가 시세 기준일 · W 환산은 회수율 미반영 이론치</p>
+    <p class="sec-s">{today} · 증치세 제외 · 품목 옆 태그가 시세 기준일 · WO3 환산은 회수율 미반영 이론치</p>
     <div class="row">
       <div>{_w_spread_badges(spreads) or '&nbsp;'}</div>
       <button class="btn glass" onclick="dlCsv()">CSV 받기</button>
@@ -3701,7 +3713,7 @@ def build_web(data, price_data=None, usd_cny=7.15, hist=None, in_archive=False):
 
   <footer class="foot">
     Tungsten Recycling Daily Brief · {today}<br>
-    시세 SMM(metal.com) · 로테르담 APT는 CIF 기준 · W 환산은 회수율 미반영<br>
+    시세 SMM(metal.com) · 로테르담 APT는 CIF 기준 · WO3 환산은 회수율 미반영<br>
     &copy; Ben Seo · SungEel HiTech
   </footer>
 </main>
@@ -3862,7 +3874,7 @@ def build_email(data, price_data=None, usd_cny=7.15, web_url=""):
     <td style="padding:0 22px 6px;">
       <p style="margin:0 0 4px;font-size:12px;color:#64748b;padding:0 6px;{_EF}">
         {now_kst():%Y.%m.%d} · 증치세 제외 · USD/CNY {usd_cny:.2f} ·
-        W 환산은 회수율 미반영 이론치</p>
+        WO3 환산은 회수율 미반영 이론치</p>
       <table width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
         <td style="padding:4px 6px 8px;">{_spread_badges(spreads) or '&nbsp;'}</td></tr></table>
       <table width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff"
@@ -3874,7 +3886,7 @@ def build_email(data, price_data=None, usd_cny=7.15, web_url=""):
           <td style="padding:10px 14px;text-align:right;font-size:11px;color:#475569;font-weight:700;
               border-bottom:2px solid #e2e8f0;{_EF}">고시가</td>
           <td style="padding:10px 14px;text-align:right;font-size:11px;color:#475569;font-weight:700;
-              border-bottom:2px solid #e2e8f0;{_EF}">W 환산</td>
+              border-bottom:2px solid #e2e8f0;{_EF}">WO3 환산</td>
           <td style="padding:10px 14px;text-align:center;font-size:11px;color:#475569;font-weight:700;
               border-bottom:2px solid #e2e8f0;{_EF}">등락</td>
         </tr></thead>
