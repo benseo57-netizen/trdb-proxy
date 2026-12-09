@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="ko"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="color-scheme" content="light dark"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<title>Tungsten Recycling Daily Brief — 2026년 12월 10일</title>
+<style>
+  :root{
+    --font:'Pretendard Variable',Pretendard,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;
+    --ink:#0e1b2e; --ink-2:#3d4c61; --ink-3:#6b7a8f;
+    --bg:#e9eff6;
+    --glass:rgba(255,255,255,.28); --glass-strong:rgba(255,255,255,.50);
+    --edge:rgba(255,255,255,.85); --line:rgba(15,39,68,.08);
+    --shadow:0 1px 0 rgba(255,255,255,.95) inset,0 -1px 0 rgba(255,255,255,.4) inset,0 0 0 1px rgba(255,255,255,.22) inset,0 0 28px rgba(255,255,255,.28) inset,0 18px 44px -16px rgba(16,42,84,.34);
+    --sheen:rgba(255,255,255,.55);
+    --accent:#1f5fe0; --accent-ink:#fff; --accent-soft:rgba(31,95,224,.11);
+    --up:#cf322a; --up-soft:rgba(207,50,42,.11);
+    --down:#2260d8; --down-soft:rgba(34,96,216,.11);
+    --ok:#0c7a5c; --ok-soft:rgba(12,122,92,.12);
+    --warn:#9a5a00; --warn-soft:rgba(217,150,20,.17);
+    --chip-bg:rgba(110,125,150,.10); --sticky:rgba(255,255,255,.02);
+    --field-a:rgba(40,110,255,.72); --field-b:rgba(30,208,184,.62); --field-c:rgba(255,160,100,.58); --field-d:rgba(120,170,255,.55);
+    --r-lg:22px; --r-md:16px;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --ink:#e8eef7; --ink-2:#b4c1d3; --ink-3:#8494a9;
+      --bg:#070d18;
+      --glass:rgba(255,255,255,.08); --glass-strong:rgba(20,30,50,.50);
+      --edge:rgba(255,255,255,.22); --line:rgba(255,255,255,.08);
+      --shadow:0 1px 0 rgba(255,255,255,.22) inset,0 0 0 1px rgba(255,255,255,.05) inset,0 0 28px rgba(255,255,255,.05) inset,0 20px 50px -18px rgba(0,0,0,.75);
+      --sheen:rgba(255,255,255,.14);
+      --accent:#6ea0ff; --accent-ink:#071226; --accent-soft:rgba(110,160,255,.17);
+      --up:#ff8279; --up-soft:rgba(255,130,121,.16);
+      --down:#80b2ff; --down-soft:rgba(128,178,255,.16);
+      --ok:#4fd1a5; --ok-soft:rgba(79,209,165,.15);
+      --warn:#f0b34a; --warn-soft:rgba(240,179,74,.16);
+      --chip-bg:rgba(255,255,255,.06); --sticky:rgba(255,255,255,.02);
+      --field-a:rgba(50,100,255,.62); --field-b:rgba(20,190,170,.46); --field-c:rgba(230,120,70,.36); --field-d:rgba(70,120,255,.40);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+  body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);
+       font-family:var(--font);font-size:15px;line-height:1.6;letter-spacing:-.01em;
+       -webkit-font-smoothing:antialiased;overflow-x:hidden;
+       word-break:keep-all;overflow-wrap:break-word;text-wrap:pretty}
+  body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+       background:radial-gradient(30vmax 30vmax at 10% 14%,var(--field-a),transparent 68%),
+                  radial-gradient(28vmax 28vmax at 90% 34%,var(--field-b),transparent 68%),
+                  radial-gradient(30vmax 30vmax at 22% 88%,var(--field-c),transparent 68%),
+                  radial-gradient(24vmax 24vmax at 74% 82%,var(--field-d),transparent 68%)}
+  a{color:inherit;text-decoration:none}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:8px}
+  .wrap{max-width:880px;margin:0 auto;padding:0 20px 72px}
+  .wrap.narrow{max-width:560px}
+
+  /* ---- 유리 표면 ---- */
+  .glass{position:relative;background:var(--glass);
+         -webkit-backdrop-filter:blur(34px) saturate(220%) brightness(1.06);backdrop-filter:blur(34px) saturate(220%) brightness(1.06);
+         border:1px solid var(--edge);box-shadow:var(--shadow)}
+  .glass::before,.panel::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
+         background:linear-gradient(152deg,var(--sheen),transparent 34%,transparent 70%,var(--sheen))}
+  .panel{position:relative;background:var(--glass-strong);
+         -webkit-backdrop-filter:blur(28px) saturate(200%) brightness(1.05);backdrop-filter:blur(28px) saturate(200%) brightness(1.05);
+         border:1px solid var(--edge);box-shadow:var(--shadow);border-radius:var(--r-lg)}
+  @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+    .glass{background:var(--glass-strong)}
+  }
+  @media (prefers-reduced-transparency:reduce){
+    .glass,.panel{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--glass-strong)}
+    .glass::before,.panel::before{display:none}
+  }
+
+  /* ---- 상단 바 ---- */
+  .top{position:sticky;top:12px;z-index:20;max-width:880px;width:calc(100% - 24px);
+       margin:12px auto 0;display:flex;align-items:center;gap:10px;
+       padding:7px 8px 7px 20px;border-radius:999px}
+  .brand{font-weight:800;font-size:15px;letter-spacing:.03em;flex:none}
+  .jump{display:flex;flex:1;min-width:0;justify-content:flex-end;gap:2px;
+        overflow-x:auto;scrollbar-width:none}
+  .jump::-webkit-scrollbar{display:none}
+  .jump a,.arch{padding:8px 14px;border-radius:999px;font-size:13px;font-weight:650;
+        color:var(--ink-2);white-space:nowrap;transition:background .2s,color .2s}
+  .jump a:hover{background:var(--accent-soft);color:var(--accent)}
+  .arch{flex:none;background:var(--accent);color:var(--accent-ink)}
+  .arch:hover{filter:brightness(1.1)}
+
+  /* ---- 머리말 ---- */
+  .hero{max-width:880px;margin:0 auto;padding:52px 20px 4px}
+  .hero h1{margin:0;font-size:clamp(34px,7.4vw,60px);line-height:1.04;
+           font-weight:800;letter-spacing:-.045em}
+  .hero .date{margin:16px 0 0;color:var(--ink-3);font-size:14px;font-weight:500}
+  .wx{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+  .chip{display:inline-flex;align-items:baseline;gap:8px;padding:8px 15px;
+        border-radius:999px;font-size:13px;color:var(--ink-2)}
+  .chip b{color:var(--ink);font-weight:700}
+  .chip i{font-style:normal;color:var(--ink-3)}
+  .chip .t{font-weight:650;color:var(--ink);font-variant-numeric:tabular-nums}
+
+  /* ---- 섹션 ---- */
+  .sec{margin:60px 0 0;scroll-margin-top:84px}
+  .sec-h{margin:0;font-size:24px;font-weight:750;letter-spacing:-.03em;line-height:1.25}
+  .sec-h.bare{margin-bottom:18px}
+  .sec-s{margin:6px 0 18px;color:var(--ink-3);font-size:13px;line-height:1.55}
+  .sub-h{margin:34px 0 2px;font-size:17px;font-weight:700;letter-spacing:-.02em}
+  .row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;
+       flex-wrap:wrap;margin-bottom:14px}
+  .btn{font:inherit;font-size:13px;font-weight:650;padding:9px 18px;border-radius:999px;
+       color:var(--ink);cursor:pointer;transition:transform .15s,background .2s}
+  .btn:hover{background:var(--glass-strong)}
+  .btn:active{transform:scale(.97)}
+
+  .pill{display:inline-flex;align-items:center;padding:6px 13px;border-radius:999px;
+        font-size:12.5px;font-weight:700;margin:0 6px 6px 0;line-height:1.35}
+  .pill.up{background:var(--up-soft);color:var(--up)}
+  .pill.down{background:var(--down-soft);color:var(--down)}
+  .pill.ok{background:var(--ok-soft);color:var(--ok)}
+  .pill.flat{background:var(--chip-bg);color:var(--ink-2)}
+
+  /* ---- 시세표 ---- */
+  .tbl{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  table.px{width:100%;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
+  table.px.wide{min-width:560px}
+  table.px th{padding:13px 18px;font-size:12px;font-weight:650;color:var(--ink-3);
+              text-align:left;white-space:nowrap;vertical-align:bottom}
+  table.px td{padding:14px 18px;border-top:1px solid var(--line);vertical-align:middle}
+  table.px .r{text-align:right}
+  table.px th.r{text-align:right}
+  table.px tr.grp td{background:var(--chip-bg);color:var(--ink-3);font-size:12px;
+                     font-weight:700;padding:9px 18px}
+  .nm{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-weight:650;font-size:14px}
+  .sub{margin-top:2px;font-size:12px;color:var(--ink-3);font-weight:400}
+  .sub.grade{color:var(--ink-2);font-weight:650}
+  .num{font-size:15px;font-weight:700}
+  .tag{font-size:10.5px;font-weight:650;padding:2px 8px;border-radius:999px;
+       background:var(--accent-soft);color:var(--accent);white-space:nowrap}
+  .tag.stale{background:var(--warn-soft);color:var(--warn)}
+  .tag.fail{background:var(--up-soft);color:var(--up)}
+  .chg{font-size:13.5px;font-weight:700;white-space:nowrap}
+  .chg.up{color:var(--up)} .chg.down{color:var(--down)} .chg.flat{color:var(--ink-3)}
+  .good{color:var(--ok)} .bad{color:var(--up)}
+  .note{margin:10px 4px 0;font-size:11.5px;color:var(--ink-3);line-height:1.7;max-width:78ch}
+  .note b{color:var(--ink-2)}
+  .stack{margin-top:16px}
+  .mx-title{padding:14px 18px 4px;font-size:14px;font-weight:700}
+  .mx-title span{display:block;margin-top:2px;font-size:12px;color:var(--ink-3);font-weight:400}
+  .kv td{padding:15px 18px}
+  .kv .big{font-size:22px;font-weight:750;letter-spacing:-.03em;text-align:right;white-space:nowrap}
+
+  /* ---- 접기 ---- */
+  details summary{list-style:none;cursor:pointer}
+  details summary::-webkit-details-marker{display:none}
+  .more{display:inline-flex;align-items:center;gap:8px;padding:9px 18px;margin-top:2px;
+        border-radius:999px;font-size:13px;font-weight:650;color:var(--accent);
+        transition:background .2s}
+  .more:hover{background:var(--accent-soft)}
+  .more::after{content:"";width:7px;height:7px;border-right:2px solid currentColor;
+        border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-2px);
+        transition:transform .25s}
+  details[open]>.more::after{transform:rotate(-135deg) translate(-2px,0)}
+  details[open]>.more{color:var(--ink-3)}
+  .fold{margin-top:12px}
+
+  /* ---- 목표 가공비 워터폴 ---- */
+  :root{--wf-feed:#c2570c;--wf-marg:#4a6fd0;--wf-cap:#0c7a5c}
+  @media (prefers-color-scheme:dark){:root{--wf-feed:#d9752e;--wf-marg:#6f8fe8;--wf-cap:#199e70}}
+  .wf{padding-bottom:16px}
+  .wf-h{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+  .wf-re{font:inherit;font-size:13px;font-weight:650;background:none;border:0;cursor:pointer;
+         flex:none;margin:8px 8px 0 0;padding:9px 12px}
+  .wf-re::after{display:none}
+  .wf-tabs{display:flex;flex-wrap:wrap;gap:6px;padding:10px 18px 14px}
+  .wf-tabs button{font:inherit;font-size:12.5px;font-weight:650;padding:7px 13px;border:0;border-radius:999px;
+         background:var(--chip-bg);color:var(--ink-2);cursor:pointer}
+  .wf-tabs button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+  .wf-r{display:grid;grid-template-columns:150px 1fr 84px;gap:14px;align-items:center;padding:0 18px;height:54px}
+  .wf-l b{display:block;font-size:13.5px;line-height:1.35}
+  .wf-l span{display:block;font-size:11px;line-height:1.35;color:var(--ink-3)}
+  .wf-t{position:relative;height:100%}
+  .wf-t i{position:absolute;top:15px;height:24px;min-width:2px;border-radius:3px;background:var(--ink-3)}
+  .wf-t u{position:absolute;top:39px;height:30px;border-left:1px dashed var(--ink-3);opacity:.6}
+  .wf-v{text-align:right;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .wf-r.feed i{background:var(--wf-feed);transform-origin:right}
+  .wf-r.marg i{background:var(--wf-marg);transform-origin:right}
+  .wf-r.cap i{background:var(--wf-cap)} .wf-r.loss i{background:var(--up);transform-origin:right}
+  .wf-r.sale i,.wf-r.cap i{transform-origin:left}
+  .wf-r.cap .wf-v,.wf-r.loss .wf-v{font-size:20px;letter-spacing:-.03em}
+  .wf-r.cap .wf-v{color:var(--ok)} .wf-r.loss .wf-v{color:var(--up)}
+  .wf-plot.stale .wf-t i{filter:opacity(.35)} .wf-plot.stale .wf-v{color:var(--ink-3)}
+  .wf-f{margin:8px 18px 0;font-size:13px;color:var(--ink-2)}
+  .wf-plot.stale+.wf-f{color:var(--accent);font-weight:650}
+  @media (max-width:600px){
+    .wf-r{grid-template-columns:96px 1fr 66px;gap:8px;padding:0 14px;height:62px}
+    .wf-t i{top:19px} .wf-t u{top:43px;height:38px}
+    .wf-v{font-size:13.5px} .wf-r.cap .wf-v,.wf-r.loss .wf-v{font-size:17px}
+  }
+  @media (prefers-reduced-motion:no-preference){
+    .wf-plot.play .wf-t i{animation:wf-x .6s cubic-bezier(.3,.7,.2,1) calc(var(--i)*.6s) both}
+    .wf-plot.play .wf-t u,.wf-plot.play .wf-v{animation:wf-o .25s calc(var(--i)*.6s + .4s) both}
+    .wf-plot.play .wf-t u{animation-name:wf-u}
+  }
+  @keyframes wf-x{from{transform:scaleX(0)}}
+  @keyframes wf-o{from{opacity:0}}
+  @keyframes wf-u{from{opacity:0}}
+
+  /* ---- 차트 ---- */
+  .chart{padding:20px 22px 14px;margin-bottom:14px}
+  .chart h3{margin:0;font-size:15px;font-weight:700;letter-spacing:-.02em}
+  .chart .sec-s{margin:3px 0 12px;font-size:12px}
+  .cv{position:relative;height:240px}
+  .cv-t{font-size:12px;font-weight:700;color:var(--ink-2)}
+  .cv-t+.cv.half{height:130px} .cv.half+.cv-t{margin-top:8px}
+  .fold-sec{margin-top:12px}
+
+
+  /* ---- 그래프 가로 배치: 넓은 화면은 3열(본문보다 넓게), 좁은 화면은 1열 ---- */
+  .charts{display:grid;grid-template-columns:1fr;gap:14px}
+  .charts>*{min-width:0}
+  .charts .chart{margin-bottom:0}
+  @media (min-width:900px){
+    .charts{grid-template-columns:repeat(3,minmax(0,1fr));
+            width:min(1240px,calc(100vw - 48px));
+            margin-left:calc(50% - min(620px,50vw - 24px))}
+    .charts .chart{padding:18px 18px 12px}
+    .charts .cv{height:306px}
+  }
+
+  /* ---- 기사 ---- */
+  .grp-h{display:flex;align-items:center;gap:10px;margin:36px 0 14px;
+         font-size:17px;font-weight:700;letter-spacing:-.02em}
+  .grp-h:first-of-type{margin-top:4px}
+  .grp-h em{font-style:normal;font-size:12px;font-weight:650;color:var(--ink-3);
+            background:var(--chip-bg);padding:2px 10px;border-radius:999px}
+  .card{display:block;padding:20px 22px;margin-bottom:12px;border-radius:var(--r-lg);
+        transition:transform .2s,background .2s}
+  .card:hover{transform:translateY(-2px);background:var(--glass-strong)}
+  .card.compact{padding:17px 20px}
+  .meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:9px;
+        font-size:12px;color:var(--ink-3)}
+  .region{padding:2px 10px;border-radius:999px;background:var(--accent-soft);
+          color:var(--accent);font-weight:700}
+  .ttl{font-size:16.5px;font-weight:700;line-height:1.45;letter-spacing:-.02em;color:var(--ink)}
+  .card.compact .ttl{font-size:15.5px}
+  .ttl:hover{color:var(--accent)}
+  .sum{margin:9px 0 0;font-size:14.5px;line-height:1.72;color:var(--ink-2)}
+  .also{margin:6px 0 0;font-size:12.5px;color:var(--ink-3)}
+  .also a{color:var(--ink-3);text-decoration:underline}
+  .region.rep{background:rgba(28,25,23,.07);color:var(--ink-3);margin-right:6px}
+  .empty{color:var(--ink-3);font-size:14px}
+
+  /* ---- 흐름 · 시사점 ---- */
+  .trend{padding:22px 24px;margin-bottom:12px}
+  .trend h3{margin:0 0 8px;font-size:16.5px;font-weight:700;line-height:1.45;letter-spacing:-.02em}
+  .trend p{margin:0;font-size:14.5px;line-height:1.75;color:var(--ink-2)}
+  .insights{padding:10px 26px;background:linear-gradient(180deg,var(--accent-soft),transparent 140%),var(--glass-strong)}
+  .insights ul{margin:0;padding:0;list-style:none}
+  .insights li{position:relative;padding:16px 0 16px 22px;font-size:15px;line-height:1.75;
+               color:var(--ink)}
+  .insights li+li{border-top:1px solid var(--line)}
+  .insights li::before{content:"";position:absolute;left:2px;top:27px;width:7px;height:7px;
+               border-radius:50%;background:var(--accent)}
+  .foot{margin-top:64px;font-size:12px;color:var(--ink-3);line-height:1.75}
+
+  @media (max-width:600px){
+    .wrap{padding:0 16px 56px}
+    .hero{padding:38px 16px 0}
+    .top{padding-left:16px}
+    .jump a{padding:8px 10px}
+    .chip{padding:7px 12px;font-size:12.5px}
+    .sec{margin-top:48px}
+    .sec-h{font-size:21px}
+    .card,.trend{padding:17px 18px}
+    .chart{padding:16px 16px 10px}
+    .cv{height:210px}
+    .insights{padding:6px 18px}
+    /* 좁은 화면: 표가 화면 폭 안에 들어가게 (좌우 스크롤 없음).
+       글자 크기는 PC와 같게 두고, 행 배치를 바꾼다:
+       품목명 줄(전체 폭) 아래에 숫자 칸들을 나란히 놓는다. */
+    .tbl{overflow-x:visible}
+    table.px.wide{min-width:0}
+    table.px.wide thead tr,table.px.wide tbody tr{display:grid;grid-template-columns:repeat(var(--nc,3),1fr)}
+    table.px.wide.c3 thead tr,table.px.wide.c3 tbody tr{--nc:3}
+    table.px.wide.c2 thead tr,table.px.wide.c2 tbody tr{--nc:2}
+    table.px.wide th,table.px.wide td{display:block;padding:10px 12px}
+    table.px.wide th:first-child,table.px.wide td:first-child{grid-column:1/-1}
+    table.px.wide tbody td:first-child{padding-bottom:2px;border-top:1px solid var(--line)}
+    table.px.wide tbody td:not(:first-child){border-top:0;padding-top:4px;padding-bottom:14px}
+    table.px.wide thead th:first-child{padding-bottom:0}
+    table.px.wide tr.grp td{grid-column:1/-1;padding:9px 12px}
+    table.px.wide .sub{overflow-wrap:anywhere}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *{transition:none !important}
+  }
+
+  /* TRDB 테마: 스톤 + 앰버 */
+  :root{
+    --ink:#1e1813; --ink-2:#4b4037; --ink-3:#7b6e62;
+    --bg:#efe9e1;
+    --edge:rgba(255,255,255,.8); --line:rgba(60,40,20,.09);
+    --shadow:0 1px 0 rgba(255,255,255,.95) inset,0 -1px 0 rgba(255,255,255,.4) inset,0 0 0 1px rgba(255,255,255,.22) inset,0 0 28px rgba(255,255,255,.28) inset,0 18px 44px -16px rgba(90,52,16,.36);
+    --accent:#b0500a; --accent-ink:#fff; --accent-soft:rgba(176,80,10,.11);
+    --warn:#8f5200; --sticky:rgba(255,255,255,.02);
+    --field-a:rgba(255,150,10,.72); --field-b:rgba(230,90,70,.52); --field-c:rgba(150,190,90,.50); --field-d:rgba(255,200,90,.55);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --ink:#f3ece4; --ink-2:#c9bbad; --ink-3:#978a7d;
+      --bg:#110d09;
+      --edge:rgba(255,255,255,.13); --line:rgba(255,255,255,.08);
+      --glass-strong:rgba(40,30,22,.52);
+      --accent:#f5a524; --accent-ink:#1c1206; --accent-soft:rgba(245,165,36,.17);
+      --sticky:rgba(255,255,255,.02);
+      --field-a:rgba(240,140,20,.55); --field-b:rgba(200,80,60,.40); --field-c:rgba(130,150,60,.30); --field-d:rgba(240,170,60,.36);
+    }
+  }
+</style></head><body>
+
+<header class="top glass">
+  <a class="brand" href="#top">TRDB</a>
+  <nav class="jump" aria-label="섹션 이동"><a href="#price">시세</a><a href="#news">기사</a><a href="#trends">흐름</a><a href="#insights">시사점</a></nav>
+  <a class="arch" href="index.html">아카이브</a>
+</header>
+
+<div class="hero" id="top">
+  <h1>Tungsten Recycling<br>Daily Brief</h1>
+  <p class="date">2026년 12월 10일</p>
+  <div id="wx" class="wx"><span class="chip glass">날씨 불러오는 중…</span></div>
+</div>
+
+<main class="wrap">
+  
+  <section class="sec" id="price">
+    <h2 class="sec-h">SMM 텅스텐 시세</h2>
+    <p class="sec-s">2026.12.10 · 증치세 제외 · 품목 옆 태그가 시세 기준일 · WO3 환산은 회수율 미반영 이론치</p>
+    <div class="row">
+      <div><span class="pill up">중국-서방 3.45배</span><span class="pill ok">목표 가공비 중국 내수·연삭 슬러지 $18.61/kg-WO3</span><span class="pill flat">목표 가공비 서방·폐 인서트 $195.48/kg-WO3 (원료가 11.26 뉴스)</span><span class="pill flat">재생품 가격비 89.1%</span></div>
+      <button class="btn glass" onclick="dlCsv()">CSV 받기</button>
+    </div>
+    <div class="tbl panel">
+      <table class="px wide c3">
+        <thead><tr><th>품목</th><th class="r">고시가</th><th class="r">WO3 환산</th><th class="r">등락</th></tr></thead>
+        <tbody><tr class="grp"><td colspan="4">판매 제품</td></tr>
+        <tr>
+          <td><div class="nm">WO3 산화텅스텐<span class="tag">12.09 고시</span></div>
+              <div class="sub">Tungsten Oxide</div><div class="sub grade">WO3 100%</div></td>
+          <td class="r"><div class="num">$88,996</div><div class="sub">USD/t</div></td>
+          <td class="r"><div class="num">$89.00</div><div class="sub">/kg-WO3</div></td>
+          <td class="r"><span class="chg flat">0.00%</span></td>
+        </tr><tr class="grp"><td colspan="4">벤치마크</td></tr>
+        <tr>
+          <td><div class="nm">APT (중국 내수)<span class="tag">12.09 고시</span></div>
+              <div class="sub">Ammonium Paratungstate</div><div class="sub grade">WO3 88.5%</div></td>
+          <td class="r"><div class="num">$74,385</div><div class="sub">USD/t</div></td>
+          <td class="r"><div class="num">$84.05</div><div class="sub">/kg-WO3</div></td>
+          <td class="r"><span class="chg flat">0.00%</span></td>
+        </tr>
+        <tr>
+          <td><div class="nm">APT (CIF 로테르담)<span class="tag stale">12.03 고시</span></div>
+              <div class="sub">CIF Rotterdam 88.5% APT</div><div class="sub grade">WO3 88.5%</div></td>
+          <td class="r"><div class="num">$2,900.00</div><div class="sub">USD/mtu</div></td>
+          <td class="r"><div class="num">$290.00</div><div class="sub">/kg-WO3</div></td>
+          <td class="r"><span class="chg up">▲ 3.57%</span></td>
+        </tr></tbody>
+      </table>
+    </div>
+    <details class="fold-sec">
+      <summary class="more">원료 · 참고 · 동반금속 시세 보기</summary>
+      <div class="fold">
+        <div class="tbl panel"><table class="px wide c3"><thead><tr><th>품목</th><th class="r">고시가</th><th class="r">WO3 환산</th><th class="r">등락</th></tr></thead>
+          <tbody><tr class="grp"><td colspan="4">원료</td></tr>
+        <tr>
+          <td><div class="nm">연삭 슬러지<span class="tag">12.09 고시</span></div>
+              <div class="sub">Tungsten Steel Scrap from Grinding Process</div><div class="sub grade">WO3 80% 이상 (SMM 규격)</div></td>
+          <td class="r"><div class="num">$0.66</div><div class="sub">USD/kg · WO3 1%당</div></td>
+          <td class="r"><div class="num">$66.00</div><div class="sub">/kg-WO3</div></td>
+          <td class="r"><span class="chg down">▼ 0.10%</span></td>
+        </tr>
+        <tr>
+          <td><div class="nm">폐 CNC 인서트<span class="tag">12.09 고시</span></div>
+              <div class="sub">Waste CNC Blades</div><div class="sub grade">WO3 환산 100.9% (W 80% 가정)</div></td>
+          <td class="r"><div class="num">$73.55</div><div class="sub">USD/kg</div></td>
+          <td class="r"><div class="num">$72.90</div><div class="sub">/kg-WO3</div></td>
+          <td class="r"><span class="chg down">▼ 2.10%</span></td>
+        </tr>
+        <tr>
+          <td><div class="nm">폐 인서트 (유럽)<span class="tag stale">11.26 뉴스</span></div>
+              <div class="sub">Tungsten Carbide Inserts Scrap, in-whs Europe</div><div class="sub grade">WO3 환산 100.9% (W 80% 가정)</div></td>
+          <td class="r"><div class="num">$84.86</div><div class="sub">USD/kg · €78.00</div></td>
+          <td class="r"><div class="num">$84.12</div><div class="sub">/kg-WO3</div></td>
+          <td class="r"><span class="chg flat">—</span></td>
+        </tr>
+        <tr>
+          <td><div class="nm">연삭 슬러지 (독일 매입상)<span class="tag">12.05 매입상</span></div>
+              <div class="sub">Hartmetallschlamm, vhm-hartmetall.de</div><div class="sub grade">WO3 80% 가정</div></td>
+          <td class="r"><div class="num">$39.17</div><div class="sub">USD/kg · €36.00</div></td>
+          <td class="r"><div class="num">$48.96</div><div class="sub">/kg-WO3</div></td>
+          <td class="r"><span class="chg flat">—</span></td>
+        </tr>
+        <tr>
+          <td><div class="nm">폐 볼치<span class="tag">12.09 고시</span></div>
+              <div class="sub">Waste Ball Teeth</div><div class="sub grade">WO3 환산 106.6% (W 84.5% 가정)</div></td>
+          <td class="r"><div class="num">$79.55</div><div class="sub">USD/kg</div></td>
+          <td class="r"><div class="num">$74.65</div><div class="sub">/kg-WO3</div></td>
+          <td class="r"><span class="chg down">▼ 0.10%</span></td>
+        </tr>
+        <tr>
+          <td><div class="nm">흑중석 정광 65%<span class="tag">12.09 고시</span></div>
+              <div class="sub">Wolframite Concentrate 65%</div><div class="sub grade">WO3 65%</div></td>
+          <td class="r"><div class="num">$50,874</div><div class="sub">USD/std t</div></td>
+          <td class="r"><div class="num">$78.27</div><div class="sub">/kg-WO3</div></td>
+          <td class="r"><span class="chg flat">0.00%</span></td>
+        </tr><tr class="grp"><td colspan="4">참고</td></tr>
+        <tr>
+          <td><div class="nm">WC 분말 (신품)<span class="tag">12.09 고시</span></div>
+              <div class="sub">Tungsten Carbide Powder</div><div class="sub grade">WO3 환산 118.4% (WC 순도 100% 기준)</div></td>
+          <td class="r"><div class="num">$109.59</div><div class="sub">USD/kg</div></td>
+          <td class="r"><div class="num">$92.58</div><div class="sub">/kg-WO3</div></td>
+          <td class="r"><span class="chg flat">0.00%</span></td>
+        </tr>
+        <tr>
+          <td><div class="nm">WC 분말 (재생)<span class="tag">12.09 고시</span></div>
+              <div class="sub">Regenerated Tungsten Carbide Powder</div><div class="sub grade">WO3 환산 118.4% (WC 순도 100% 기준)</div></td>
+          <td class="r"><div class="num">$97.63</div><div class="sub">USD/kg</div></td>
+          <td class="r"><div class="num">$82.47</div><div class="sub">/kg-WO3</div></td>
+          <td class="r"><span class="chg flat">0.00%</span></td>
+        </tr><tr class="grp"><td colspan="4">동반금속</td></tr>
+        <tr>
+          <td><div class="nm">황산코발트<span class="tag">12.09 고시</span></div>
+              <div class="sub">Cobalt Sulphate</div></td>
+          <td class="r"><div class="num">$10,228</div><div class="sub">USD/t</div></td>
+          <td class="r"><div class="num">$49,892</div><div class="sub">Co 환산</div></td>
+          <td class="r"><span class="chg flat">0.00%</span></td>
+        </tr></tbody></table></div>
+        
+      <details class="fold-sec">
+        <summary class="more">나머지 품목 21건 보기</summary>
+        <div class="fold tbl panel"><table class="px wide c2"><tbody><tr class="grp"><td colspan="3">스크랩</td></tr>
+        <tr>
+          <td><div class="nm">폐 드릴비트</div><div class="sub">Tungsten Drill Bit Scrap</div></td>
+          <td class="r"><div class="num">75.05 ~ 84.06</div></td>
+          <td class="r"><span class="sub">USD/kg</span></td>
+        </tr>
+        <tr>
+          <td><div class="nm">폐 로드</div><div class="sub">Tungsten Rod Scrap</div></td>
+          <td class="r"><div class="num">76.55 ~ 81.05</div></td>
+          <td class="r"><span class="sub">USD/kg</span></td>
+        </tr>
+        <tr>
+          <td><div class="nm">폐 합금 블레이드</div><div class="sub">Tungsten Alloy Blade Scrap (Domestic)</div></td>
+          <td class="r"><div class="num">66.04 ~ 69.05</div></td>
+          <td class="r"><span class="sub">USD/kg</span></td>
+        </tr>
+        <tr>
+          <td><div class="nm">폐 앤빌</div><div class="sub">Waste Anvils</div></td>
+          <td class="r"><div class="num">75.05 ~ 78.05</div></td>
+          <td class="r"><span class="sub">USD/kg</span></td>
+        </tr>
+        <tr>
+          <td><div class="nm">폐 롤러링</div><div class="sub">Waste Roller Rings</div></td>
+          <td class="r"><div class="num">57.04 ~ 60.04</div></td>
+          <td class="r"><span class="sub">USD/kg</span></td>
+        </tr>
+        <tr>
+          <td><div class="nm">폐 칩·와이어</div><div class="sub">Waste Tungsten Chips, Wires</div></td>
+          <td class="r"><div class="num">79.55 ~ 85.56</div></td>
+          <td class="r"><span class="sub">USD/kg</span></td>
+        </tr>
+        <tr>
+          <td><div class="nm">폐 블록·시트</div><div class="sub">Waste Tungsten Blocks, Sheets</div></td>
+          <td class="r"><div class="num">81.05 ~ 87.06</div></td>
+          <td class="r"><span class="sub">USD/kg</span></td>
+        </tr><tr class="grp"><td colspan="3">분말</td></tr>
+        <tr>
+          <td><div class="nm">W 분말</div><div class="sub">Tungsten Powder</div></td>
+          <td class="r"><div class="num">110.25 ~ 114.23</div></td>
+          <td class="r"><span class="sub">USD/kg</span></td>
+        </tr>
+        <tr>
+          <td><div class="nm">WC 분말 FOB</div><div class="sub">Medium-Grain Tungsten Carbide Powder FOB</div></td>
+          <td class="r"><div class="num">164.00 ~ 174.00</div></td>
+          <td class="r"><span class="sub">USD/kg</span></td>
+        </tr><tr class="grp"><td colspan="3">화합물</td></tr>
+        <tr>
+          <td><div class="nm">AMT</div><div class="sub">Ammonium Metatungstate (AMT)</div></td>
+          <td class="r"><div class="num">103,607.69 ~ 112,905.81</div></td>
+          <td class="r"><span class="sub">USD/tonne</span></td>
+        </tr>
+        <tr>
+          <td><div class="nm">페로텅스텐 70%+</div><div class="sub">Ferrotungsten ≥70%</div></td>
+          <td class="r"><div class="num">69,071.79 ~ 70,400.09</div></td>
+          <td class="r"><span class="sub">USD/tonne</span></td>
+        </tr>
+        <tr>
+          <td><div class="nm">FeW 로테르담</div><div class="sub">Rotterdam 75% Ferro-tungsten</div></td>
+          <td class="r"><div class="num">150.00 ~ 160.00</div></td>
+          <td class="r"><span class="sub">USD/kg tungsten</span></td>
+        </tr>
+        <tr>
+          <td><div class="nm">텅스텐산나트륨</div><div class="sub">Sodium Tungstate</div></td>
+          <td class="r"><div class="num">65,086.88 ~ 67,079.34</div></td>
+          <td class="r"><span class="sub">USD/tonne</span></td>
+        </tr>
+        <tr>
+          <td><div class="nm">페로텅스텐 75-85%</div><div class="sub">Ferrotungsten 75-85%</div></td>
+          <td class="r"><div class="num">70,400.09 ~ 73,056.70</div></td>
+          <td class="r"><span class="sub">USD/tonne</span></td>
+        </tr>
+        <tr>
+          <td><div class="nm">WO3 FOB (수출, 2025-10 이후 고시 정지)</div><div class="sub">Tungsten Oxide FOB</div></td>
+          <td class="r"><div class="num">635.00 ~ 650.00</div></td>
+          <td class="r"><span class="sub">USD/mtu</span></td>
+        </tr>
+        <tr>
+          <td><div class="nm">APT FOB (수출, 2025-10 이후 고시 정지)</div><div class="sub">APT FOB</div></td>
+          <td class="r"><div class="num">620.00 ~ 630.00</div></td>
+          <td class="r"><span class="sub">USD/mtu</span></td>
+        </tr><tr class="grp"><td colspan="3">원광</td></tr>
+        <tr>
+          <td><div class="nm">회중석 정광 65%</div><div class="sub">Scheelite Concentrate 65%</div></td>
+          <td class="r"><div class="num">49,811.39 ~ 51,671.01</div></td>
+          <td class="r"><span class="sub">USD/standard tonne</span></td>
+        </tr>
+        <tr>
+          <td><div class="nm">흑중석 정광 55%</div><div class="sub">Wolframite Concentrate 55%</div></td>
+          <td class="r"><div class="num">49,147.24 ~ 50,608.37</div></td>
+          <td class="r"><span class="sub">USD/standard tonne</span></td>
+        </tr>
+        <tr>
+          <td><div class="nm">회중석 정광 30-40%</div><div class="sub">Scheelite Concentrate (30%-40% WO₃)</div></td>
+          <td class="r"><div class="num">45,826.48 ~ 47,154.78</div></td>
+          <td class="r"><span class="sub">USD/standard tonne</span></td>
+        </tr><tr class="grp"><td colspan="3">금속</td></tr>
+        <tr>
+          <td><div class="nm">텅스텐 봉 1#</div><div class="sub">1# Tungsten bar</div></td>
+          <td class="r"><div class="num">124.86 ~ 132.83</div></td>
+          <td class="r"><span class="sub">USD/kg</span></td>
+        </tr>
+        <tr>
+          <td><div class="nm">텅스텐 잉곳 FOB</div><div class="sub">Tungsten Ingot FOB Price</div></td>
+          <td class="r"><div class="num">182.00 ~ 192.00</div></td>
+          <td class="r"><span class="sub">USD/kg</span></td>
+        </tr></tbody></table></div>
+      </details>
+      </div>
+    </details>
+    
+      <h3 class="sub-h">추이</h3>
+      <p class="sec-s">최근 30일 · SMM 증치세 제외 기준</p>
+      <div class="charts">
+      
+      <div class="chart panel">
+        <h3>WO3 산화텅스텐</h3>
+        <p class="sec-s">USD/t · 중국 내수</p>
+        <div class="cv"><canvas id="ch_wo3"></canvas></div>
+      </div>
+      
+      <div class="chart panel">
+        <h3>APT</h3>
+        <p class="sec-s">USD/t · 로테르담은 $/mtu × 88.5 환산</p>
+        <div class="cv"><canvas id="ch_apt"></canvas></div>
+      </div>
+      
+      <div class="chart panel">
+        <h3>목표 가공비 · 시장별</h3>
+        <p class="sec-s">$/kg-WO3 · 스크랩은 코발트 판매 포함 · 잠정 전제</p>
+        <div class="cv-t">중국 내수</div><div class="cv half"><canvas id="ch_tc_cn"></canvas></div><div class="cv-t">서방</div><div class="cv half"><canvas id="ch_tc_west"></canvas></div>
+      </div>
+      </div>
+      <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+      <script>
+(function() {
+  const D = {"labels": ["11-09", "11-10", "11-11", "11-12", "11-13", "11-14", "11-15", "11-16", "11-17", "11-18", "11-20", "11-21", "11-22", "11-23", "11-24", "11-25", "11-26", "11-27", "11-28", "11-29", "11-30", "12-02", "12-03", "12-04", "12-05", "12-06", "12-07", "12-08", "12-09", "12-10"], "wo3": [84626.55, 85993.82, 85907.77, 86642.36, 87013.03, 87013.03, 87013.03, 87019.56, 87459.37, 87770.8, 87438.37, 87438.37, 87438.37, 87683.84, 87778.72, 88453.01, 88356.07, 88498.24, 88498.24, 88498.24, 88574.16, 88616.84, 88464.98, 88502.23, 88490.25, 88490.25, 88490.25, 88445.04, 89084.6, 88996.35], "apt_cn": [72064.8, 72764.0, 72691.19, 73414.51, 73728.6, 73728.6, 73728.6, 73734.13, 74157.56, 74472.19, 74190.13, 74190.13, 74190.13, 74398.41, 74478.91, 75151.81, 75069.44, 75190.23, 75190.23, 75190.23, 74588.77, 74624.71, 74496.82, 74528.19, 74518.11, 74518.11, 74518.11, 74480.03, 74458.77, 74385.01], "apt_rott_t": [247800, 247800, 247800, 247800, 243375, 243375, 243375, 243375, 243375, 243375, 243375, 243375, 243375, 243375, 243375, 243375, 243375, 247800, 247800, 247800, 247800, 247800, 247800, 256650, 256650, 256650, 256650, 256650, 256650, 256650], "tc_sludge_cn": [14.05, 15.47, 15.45, 14.05, 13.45, 13.45, 13.45, 13.46, 13.93, 14.22, 14.95, 14.95, 14.95, 14.13, 14.5, 15.28, 15.46, 15.74, 15.74, 15.74, 15.98, 16.02, 18.08, 18.17, 18.16, 18.16, 18.16, 18.12, 18.7, 18.61], "tc_insert_cn": [3.91, 4.52, 4.59, 3.66, 3.78, 3.78, 3.78, 3.77, 4.15, 4.46, 4.44, 4.44, 4.44, 4.45, 4.76, 5.54, 5.83, 5.99, 5.99, 5.99, 6.18, 7.75, 9.41, 9.49, 9.49, 9.49, 9.49, 9.46, 10.08, 11.63], "tc_conc_cn": [1.16, 1.13, 1.13, 1.12, 1.12, 1.12, 1.12, 1.12, 1.44, 1.76, 1.75, 1.75, 1.75, 1.75, 1.76, 1.53, 1.52, 1.53, 1.53, 1.53, 1.53, 1.53, 2.6, 2.61, 1.53, 1.53, 1.53, 1.53, 2.16, 2.16], "tc_sludge_west": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 231.68, 232.38, 232.2], "tc_insert_west": [186.83, 187.28, 187.2, 187.79, 183.5, 183.72, 183.72, 183.72, 184.02, 184.18, 184.12, 184.14, 184.14, 184.16, 184.86, 184.74, 185.24, 189.86, 189.99, 189.99, 190.89, 191.26, 191.74, 201.53, 201.73, 201.73, 201.73, 195.0, 195.76, 195.48], "tc_conc_west": [33.25, 33.79, 33.79, 33.72, 33.19, 33.19, 33.19, 33.19, 33.15, 33.11, 33.09, 33.09, 33.09, 33.1, 33.11, 33.03, 33.03, 33.58, 33.58, 33.58, 34.29, 34.29, 34.28, 35.36, 35.36, 35.36, 35.36, 35.36, 35.99, 35.99]};
+  const css = getComputedStyle(document.documentElement);
+  const INK = css.getPropertyValue('--ink').trim() || '#1c1917';
+  Chart.defaults.font.family = css.getPropertyValue('--font').trim();
+  Chart.defaults.color = css.getPropertyValue('--ink-3').trim();
+  const solid = D.labels.length > 20 ? 0 : 3;
+  const ds = (label, data, color) => ({
+    label, data, borderColor: color, backgroundColor: color,
+    tension: .3,
+    borderWidth: 2.25, pointRadius: solid, pointHoverRadius: 5, spanGaps: false
+  });
+  // 선 오른쪽 끝에 최신 수치를 적는다 (겹치면 위아래로 벌림)
+  const endLabels = (full, named) => ({ id: 'endLabels', afterDatasetsDraw(ch) {
+    const g = ch.ctx, A = ch.chartArea, L = [];
+    ch.data.datasets.forEach((d, i) => {
+      let k = d.data.length - 1;
+      while (k >= 0 && d.data[k] == null) k--;
+      if (k < 0) return;
+      const p = ch.getDatasetMeta(i).data[k];
+      L.push({ x: p.x, y0: p.y, y: p.y, c: d.borderColor,
+               t: (named ? d.label + ' ' : '') + full(d.data[k]) });
+    });
+    L.sort((a, b) => a.y - b.y);
+    const H = 15, lo = A.top + 4, hi = A.bottom - 2;
+    L.forEach((l, i) => { l.y = Math.max(l.y, i ? L[i-1].y + H : lo); });
+    for (let i = L.length - 1; i >= 0; i--)
+      L[i].y = Math.min(L[i].y, i === L.length - 1 ? hi : L[i+1].y - H);
+    g.save();
+    g.font = '700 12px ' + Chart.defaults.font.family; g.textBaseline = 'middle';
+    L.forEach(l => {
+      g.fillStyle = g.strokeStyle = l.c;
+      g.beginPath(); g.arc(l.x, l.y0, 3.5, 0, 7); g.fill();
+      g.beginPath(); g.moveTo(l.x + 4, l.y0); g.lineTo(A.right + 9, l.y); g.stroke();
+      g.fillStyle = INK; g.fillText(l.t, A.right + 12, l.y);
+    });
+    g.restore();
+  }});
+  const opts = (fmt, pad) => ({
+    responsive: true, maintainAspectRatio: false, layout: { padding: { right: pad, top: 6 } },
+    interaction: { mode: 'index', intersect: false },
+    plugins: {
+      legend: { display: false },          // 선 끝에 이름과 수치가 있다
+      tooltip: { padding: 10, cornerRadius: 10,
+        callbacks: { label: c => c.dataset.label + ': '
+        + (c.parsed.y == null ? '—' : fmt(c.parsed.y)) } }
+    },
+    scales: {
+      y: { grid: { color: 'rgba(128,140,160,.16)' }, border: { display: false },
+           ticks: { maxTicksLimit: 5, font: { size: 11 }, callback: v => fmt(v) } },
+      x: { grid: { display: false },
+           ticks: { maxRotation: 0, autoSkipPadding: 20, font: { size: 11 } } }
+    }
+  });
+  const money = v => '$' + (v >= 1000 ? (v/1000).toFixed(1).replace(/\.0$/, '') + 'k' : v.toFixed(0));
+  const full = v => '$' + Math.round(v).toLocaleString('en-US');
+  const usd  = v => (v < 0 ? '-$' : '$') + Math.abs(v).toFixed(Math.abs(v) < 10 && v % 1 ? 1 : 0);
+  const usd2 = v => (v < 0 ? '-$' : '$') + Math.abs(v).toFixed(2);
+  const draw = (id, sets, fmt, lab, named) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const g = el.getContext('2d');
+    g.font = '700 12px ' + Chart.defaults.font.family;
+    const w = Math.max(0, ...sets.map(d => {
+      const v = d.data.filter(x => x != null).pop();
+      return v == null ? 0 : g.measureText((named ? d.label + ' ' : '') + lab(v)).width;
+    }));
+    const o = opts(fmt, w + 20);
+    o.plugins.tooltip.callbacks.label = c => c.dataset.label + ': ' + (c.parsed.y == null ? '-' : lab(c.parsed.y));
+    new Chart(el, { type:'line', data:{ labels: D.labels, datasets: sets },
+                    options: o, plugins: [endLabels(lab, named)] });
+  };
+  draw('ch_wo3', [ds('WO3', D.wo3, '#c2570c')], money, full, false);
+  draw('ch_apt', [
+    ds('로테르담', D.apt_rott_t, '#2f6bff'),
+    ds('중국',     D.apt_cn,     '#c2570c')
+  ], money, full, true);
+  const tc = m => [
+    ds('슬러지', D['tc_sludge_' + m], '#0f9d76'),
+    ds('인서트', D['tc_insert_' + m], '#f59e0b'),
+    ds('정광',   D['tc_conc_' + m],   '#2f6bff')
+  ];
+  draw('ch_tc_cn',   tc('cn'),   usd, usd2, true);
+  draw('ch_tc_west', tc('west'), usd, usd2, true);
+})();
+</script>
+    
+    <div class="stack panel wf" id="wf">
+      <div class="wf-h"><div class="mx-title">목표 가공비
+        <span>$/kg-WO3 · 이 금액 안에서 가공하면 마진 5% 확보 · 잠정 전제</span></div>
+        <button type="button" class="more wf-re">다시 재생</button></div>
+      <div class="wf-tabs" role="group" aria-label="시장과 원료 선택"><button type="button" aria-pressed="false">중국 내수 · 연삭 슬러지</button><button type="button" aria-pressed="true">중국 내수 · 폐 인서트</button><button type="button" aria-pressed="false">중국 내수 · 흑중석 정광 65%</button><button type="button" aria-pressed="false">서방 · 연삭 슬러지</button><button type="button" aria-pressed="false">서방 · 폐 인서트</button><button type="button" aria-pressed="false">서방 · 흑중석 정광 65%</button></div>
+      <div class="wf-plot" aria-live="polite"></div>
+      <p class="wf-f"></p>
+    </div>
+    <script>
+(function() {
+  const X = [{"id": "sludge_cn", "name": "중국 내수 · 연삭 슬러지", "sale": 88.99635, "saleNote": "SMM 중국 WO3", "co": 3.7261737766367142, "coNote": "Co 0.075kg × $49.89", "capWo": 15.07284828947369, "feed": 69.47368421052632, "feedNote": "WO3 1.05kg × $66.00", "margin": 4.636126188831836, "cap": 18.612713377278567, "stale": "", "ref": false}, {"id": "insert_cn", "name": "중국 내수 · 폐 인서트", "sale": 88.99635, "saleNote": "SMM 중국 WO3", "co": 4.026546135978866, "coNote": "Co 0.081kg × $49.89", "capWo": 7.8067210147651815, "feed": 76.73981148523482, "feedNote": "WO3 100.9% · 1.04kg × $73.55", "margin": 4.651144806798944, "cap": 11.631939843945101, "stale": "", "ref": false}, {"id": "conc_cn", "name": "중국 내수 · 흑중석 정광 65%", "sale": 88.99635, "saleNote": "SMM 중국 WO3", "co": 0.0, "coNote": "", "capWo": 2.1594393825910965, "feed": 82.38709311740891, "feedNote": "WO3 65.0% · 1.62kg × $50.87", "margin": 4.449817500000001, "cap": 2.1594393825910965, "stale": "", "ref": false}, {"id": "sludge_west", "name": "서방 · 연삭 슬러지", "sale": 294.94549124293786, "saleNote": "로테르담 APT 환산 +4.95", "co": 3.7261737766367142, "coNote": "Co 0.075kg × $49.89", "capWo": 228.66137457552782, "feed": 51.53684210526317, "feedNote": "WO3 80.0% · 1.32kg × $39.17", "margin": 14.933583250978728, "cap": 232.20123966333267, "stale": "소량 매입가 · WO3 80% 가정", "ref": true}, {"id": "insert_west", "name": "서방 · 폐 인서트", "sale": 294.94549124293786, "saleNote": "로테르담 APT 환산 +4.95", "co": 4.026546135978866, "coNote": "Co 0.081kg × $49.89", "capWo": 191.65372501684848, "feed": 88.54449166394248, "feedNote": "WO3 100.9% · 1.04kg × $84.86", "margin": 14.948601868945838, "cap": 195.47894384602841, "stale": "원료가 11.26 뉴스", "ref": false}, {"id": "conc_west", "name": "서방 · 흑중석 정광 65%", "sale": 294.94549124293786, "saleNote": "로테르담 APT 환산 +4.95", "co": 0.0, "coNote": "", "capWo": 35.98769036500149, "feed": 244.21052631578948, "feedNote": "WO3 1.05kg × $232.00", "margin": 14.747274562146893, "cap": 35.98769036500149, "stale": "", "ref": false}], box = document.getElementById('wf');
+  const plot = box.querySelector('.wf-plot'), foot = box.querySelector('.wf-f');
+  const tabs = [...box.querySelectorAll('.wf-tabs button')];
+  const usd = v => (v < 0 ? '-$' : '$') + Math.abs(v).toFixed(2);
+  let cur = 1;
+  function draw(play) {
+    const d = X[cur], T = d.sale + d.co, a = T - d.feed, lo = Math.min(0, a, d.cap), span = T - lo;
+    const pos = v => (v - lo) / span * 100;
+    const pct = v => (v / T * 100).toFixed(1) + '%';
+    // [종류, 이름, 설명, 시작, 끝, 표시값, 다음 막대로 잇는 위치]
+    const rows = [
+      ['sale', 'WO3 판매', d.saleNote, 0, d.sale, usd(d.sale), d.sale],
+      ...(d.co ? [['sale', '코발트 판매', d.coNote, d.sale, T, '+' + usd(d.co), T]] : []),
+      ['feed', '원료비', d.feedNote, a, T, '−' + usd(d.feed), a],
+      ['marg', '요구 마진', '매출의 ' + pct(d.margin), d.cap, a, '−' + usd(d.margin), d.cap],
+      [d.cap < 0 ? 'loss' : 'cap', '목표 가공비', d.cap < 0 ? '매출 초과' : '매출의 ' + pct(d.cap),
+       Math.min(0, d.cap), Math.max(0, d.cap), usd(d.cap), null]
+    ];
+    plot.className = 'wf-plot' + (d.stale ? ' stale' : '') + (play ? ' play' : '');
+    plot.innerHTML = rows.map((r, i) =>
+      '<div class="wf-r ' + r[0] + '" style="--i:' + i + '"><div class="wf-l"><b>' + r[1] + '</b><span>' + r[2]
+      + '</span></div><div class="wf-t"><i style="left:' + pos(r[3]) + '%;width:' + (pos(r[4]) - pos(r[3])) + '%"></i>'
+      + (r[6] === null ? '' : '<u style="left:' + pos(r[6]) + '%"></u>')
+      + '</div><div class="wf-v">' + r[5] + '</div></div>').join('');
+    foot.textContent = d.stale
+      ? '참고용: ' + d.stale + (d.ref ? '. 톤 단위 조달가와 다를 수 있습니다.' : d.stale.startsWith('원료가')
+          ? ' 기준이라 오늘 판매가와 시점이 다릅니다.' : '.')
+      : d.cap < 0 ? '원료비와 마진만으로 매출을 넘어 가공비로 쓸 금액이 없습니다.'
+      : '가공비를 kg당 ' + usd(d.cap) + ' 이하로 맞추면 요구 마진이 남습니다.';
+    if (d.co) foot.textContent += ' 코발트를 팔지 않으면 ' + usd(d.capWo) + '입니다.';
+    tabs.forEach((b, i) => b.setAttribute('aria-pressed', i === cur));
+  }
+  tabs.forEach((b, i) => b.onclick = () => { cur = i; draw(true); });
+  box.querySelector('.wf-re').onclick = () => { draw(false); void plot.offsetWidth; draw(true); };
+  draw(false);
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(e => {
+      if (e.some(x => x.isIntersecting)) { io.disconnect(); draw(true); }
+    }, { threshold: .4 });
+    io.observe(plot);
+  }
+})();
+</script>
+    <details class="fold-sec">
+      <summary class="more">목표 가공비 상세 · 중국-서방 배수 · 재생품 가격비 보기</summary>
+      <div class="fold">
+    <div class="tbl panel">
+      <div class="mx-title">목표 가공비 상세
+        <span>$/kg-WO3 · CAPEX+OPEX 포함</span></div>
+      <table class="px wide c2">
+        <thead><tr><th>원료</th><th class="r">중국 내수<div class="sub">판매 $89.00</div></th><th class="r">서방<div class="sub">판매 $294.95</div></th></tr></thead>
+        <tbody>
+        <tr>
+          <td><div class="nm">연삭 슬러지</div>
+              <div class="sub">중국은 WO3 1%당 단가 고시(규격 WO3 80% 이상) · 서방은 매입상 공개가, WO3 80% 가정</div></td>
+          <td class="r"><div class="num good"> $18.61</div><div class="sub">원료비 $69.47 = WO3 1.05kg × $66.00</div><div class="sub">SMM 연삭 슬러지</div><div class="sub">코발트 판매 $3.73 포함 · 제외 시 $15.07</div></td><td class="r"><div class="num "><span class="tag stale">소량 매입가 · WO3 80% 가정</span> $232.20</div><div class="sub">원료비 $51.54 = WO3 80.0% · 1.32kg × $39.17</div><div class="sub">독일 vhm-hartmetall (€36.00/kg, 12.05 매입상)</div><div class="sub">코발트 판매 $3.73 포함 · 제외 시 $228.66</div></td>
+        </tr>
+        <tr>
+          <td><div class="nm">폐 인서트</div>
+              <div class="sub">WO3 환산 100.9% (W 80% 가정, 실거래는 분석치 정산)</div></td>
+          <td class="r"><div class="num good"> $11.63</div><div class="sub">원료비 $76.74 = WO3 100.9% · 1.04kg × $73.55</div><div class="sub">SMM 폐 CNC 인서트</div><div class="sub">코발트 판매 $4.03 포함 · 제외 시 $7.81</div></td><td class="r"><div class="num "><span class="tag stale">원료가 11.26 뉴스</span> $195.48</div><div class="sub">원료비 $88.54 = WO3 100.9% · 1.04kg × $84.86</div><div class="sub">SMM 폐 인서트 (유럽) (€78.00/kg, 11.26 뉴스)</div><div class="sub">코발트 판매 $4.03 포함 · 제외 시 $191.65</div></td>
+        </tr>
+        <tr>
+          <td><div class="nm">흑중석 정광 65%</div>
+              <div class="sub">WO3 65%</div></td>
+          <td class="r"><div class="num good"> $2.16</div><div class="sub">원료비 $82.39 = WO3 65.0% · 1.62kg × $50.87</div><div class="sub">SMM 흑중석 정광 65%</div></td><td class="r"><div class="num good"> $35.99</div><div class="sub">원료비 $244.21 = WO3 1.05kg × $232.00</div><div class="sub">로테르담 APT $2,900/mtu × 80%</div></td>
+        </tr></tbody>
+      </table>
+    </div>
+    <p class="note">
+      목표 가공비 = 매출 − 원료 매입가 − 매출×마진 (코발트 회수까지 포함한 CAPEX+OPEX) · 시장별 계산(그 시장 원료를 사서 그 시장에 판매.
+      중국 원료→서방 판매는 수출통제로 제외)<br>
+      원료 매입가 = 원료 단가 ÷ (WO3 환산 함량 × 회수율) · 함유 WO3 기준 원료는 WO3 1kg 가격 ÷ 회수율<br>
+      코발트 판매 = 투입 원료 × Co 함량 × Co 회수율 × 황산코발트(SMM 중국) Co 환산가 · 연삭 슬러지 Co 6.6%·회수 86%, 폐 인서트 Co 8.5%·회수 91% (문헌 평균, 대부분 실험실 값)<br>
+      WO3 환산 함량 = 함유 W ÷ 0.793. 초경은 WO3가 아닌 WC라서 환산하면 100%를 넘을 수 있음<br>
+      <b>잠정 전제</b> — 회수율 95%(문헌: 화학공정 약 97%) ·
+      마진 5%(재무팀 확인 전) · 인서트 WO3 환산 100.9%(W 80% ÷ 0.793, 문헌 W '80% 이상', 실거래는 분석치 정산) ·
+      서방 정광 지불률 80%(서방 장기계약 75~85%) · 서방 판매가 = 로테르담 APT(함유 WO3 1kg) +4.95(중국 WO3와 APT 가격 차이)</p>
+    <div class="stack tbl panel">
+      <table class="px kv"><tbody>
+        <tr><td><div class="nm">중국-서방 배수</div>
+          <div class="sub">CIF 로테르담 APT ÷ 중국 내수 APT</div>
+          <div class="sub">로테르담 $2,900/mtu × 88.5 = $256,650/t</div></td>
+          <td class="big bad">3.45배</td></tr>
+        <tr><td><div class="nm">재생품 가격비</div>
+          <div class="sub">재생 WC 분말 ÷ 신품 WC 분말 (참고)</div></td>
+          <td class="big">89.1%</td></tr></tbody></table>
+    </div></div>
+    </details>
+  </section>
+  <script>
+function dlCsv() {
+  const H = ['날짜','WO3_USDt','중국APT_USDt','로테르담APT_USDmtu',
+             '연삭슬러지_USDkg','폐CNC_USDkg','폐볼치_USDkg','정광65_USDt',
+             '신품WC_USDkg','재생WC_USDkg','황산코발트_USDt',
+             '중국서방_배수','재생품가격비_%',
+             '유럽인서트_USDkg','독일슬러지_USDkg',
+             '목표가공비_중국_슬러지','목표가공비_중국_인서트','목표가공비_중국_정광',
+             '목표가공비_서방_슬러지','목표가공비_서방_인서트','목표가공비_서방_정광','USD/CNY'];
+  const K = ['date','wo3','apt_cn','apt_rott','scrap_sludge','scrap_cnc','scrap_ball','conc65',
+             'wc_new','wc_regen','co_sulph','cn_west_x','regen_ratio',
+             'scrap_ins_eu','scrap_slg_eu',
+             'tc_sludge_cn','tc_insert_cn','tc_conc_cn',
+             'tc_sludge_west','tc_insert_west','tc_conc_west','usd_cny'];
+  fetch('../data/prices.json').then(r => r.json()).then(rows => {
+    const csv = '\uFEFF' + [H.join(',')]
+      .concat(rows.map(r => K.map(k => (r[k] == null ? '' : r[k])).join(','))).join('\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'}));
+    a.download = 'trdb_prices.csv';
+    a.click();
+  }).catch(() => alert('시세 데이터를 불러오지 못했습니다.'));
+}
+</script>
+
+  <section class="sec" id="news">
+    <h2 class="sec-h">분야별 기사</h2>
+    <p class="sec-s">분야별 상위 3건 표시 · 4번째부터는 펼쳐서 확인</p>
+    
+        <h3 class="grp-h">원재료 및 시황<em>7</em></h3>
+        
+        <article class="card glass">
+          <div class="meta"><span class="region">미국</span><span>CNews · 2026-12-09</span></div>
+          <a class="ttl" href="https://www.thecommoditiesnews.com/news/articleView.html?idxno=12300" target="_blank" rel="noopener">미국 CME, 세계 최초 텅스텐 APT 선물상품 거래 개시</a>
+          <p class="sum">미국 CME그룹 산하 COMEX가 로테르담과 볼티모어의 파라텅스텐산암모늄(APT) 가격을 기초로 하는 세계 최초의 텅스텐 선물상품(TUG) 거래를 개시했으며 첫 계약이 1mtu당 2715달러에 체결됐다. 중국의 수출 통제 이후 가격 변동성을 겪은 텅스텐 시장에서 실수요 기업들의 가격 변동 위험 관리 수단이 확대될 것으로 보인다.</p><p class="also">같은 소식: <a href="http://www.e2news.com/news/articleView.html?idxno=336938" target="_blank" rel="noopener">이투뉴스</a>, <a href="https://financefeeds.com/ko/cme-tungsten-futures-first-trade-hedge-2/" target="_blank" rel="noopener">FinanceFeeds</a></p>
+        </article>
+        <article class="card glass">
+          <div class="meta"><span class="region">한국</span><span>TradingView · 2026-12-10</span></div>
+          <a class="ttl" href="https://www.tradingview.com/news/urn:summary_document_transcript:quartr.com:5199957:0-alm-sangdong-expansion-advances-as-tungsten-scarcity-and-downstream-demand-shape-growth/" target="_blank" rel="noopener">알몬티, 상동광산 1페이즈 가동 및 2페이즈 인프라 구축 추진</a>
+          <p class="sum">알몬티 인더스트리스는 상동광산 1페이즈가 가동 중이며 2페이즈 인프라를 구축해 두 단계 모두 2027년 하반기 온라인화를 목표로 하고 있다고 밝혔다. 텅스텐 공급 부족과 수요 증가 속에서 견고한 재무 구조를 바탕으로 다국적 포트폴리오를 확장하고 있다. 이는 향후 국내외 1차 텅스텐 정광 및 APT 공급 능력 확대에 직접적인 영향을 준다.</p>
+        </article>
+        <article class="card glass">
+          <div class="meta"><span class="region">캐나다</span><span>Mugglehead Investment Magazine · 2026-12-10</span></div>
+          <a class="ttl" href="https://mugglehead.com/goldhaven-resources-magno-kuhn-tungsten-drill-results/" target="_blank" rel="noopener">골드헤이븐 리소스로스, 마그노 프로젝트에서 21.77미터 구간 0.69% 삼산화텅스텐 시추 결과 발표</a>
+          <p class="sum">캐나다 증권거래소 상장사인 골드헤이븐 리소스로스는 캐나다 북부 브리티시컬럼비아의 쿤 텅스텐 타깃 첫 시추에서 21.77미터 구간 0.69% 삼산화텅스텐(WO3)을 확인했다고 발표했다. 이번 결과는 첫 21개 홀 시추 프로그램 중 최초의 실험실 데이터다. 북미 지역 신규 텅스텐 부존 확인 및 개발 진행 상황을 보여준다.</p>
+        </article>
+            <details>
+              <summary class="more">나머지 4건 보기</summary>
+              <div class="fold">
+        <article class="card glass compact">
+          <div class="meta"><span class="region">중국</span><span>AAstocks · 2026-12-09</span></div>
+          <a class="ttl" href="https://www.aastocks.com/sc/mobile/news.aspx?newsid=GLH2800874L&amp;newssource=GLH" target="_blank" rel="noopener">중국 텅가격 10월 이후 36% 반등… 밸류체인 내 가격 갈등 심화</a>
+          <p class="sum">상하이강롄 데이터에 따르면 10월부터 이어진 반등으로 중국 내 텅스텐 가격이 36% 상승한 가운데, 상류 부문은 가격 방어를 위해 출하를 억제하고 하류 수요처는 관망세를 유지하며 밸류체인 간 분화가 뚜렷해지고 있다. 중장기 공급 긴로 인한 가격 지지력은 리사이클링 원료 매입가와 최종 삼산화텅스텐(WO3) 판매 가격 산정에 영향을 준다.</p>
+        </article>
+        <article class="card glass compact">
+          <div class="meta"><span class="region">러시아·CIS</span><span>Mezha.net · 2026-12-08</span></div>
+          <a class="ttl" href="https://mezha.net/ch/news/mezha-0f2fae4b905d96e53d5c39f2_uzbekistan-plans-to-reprocess-decades-old/" target="_blank" rel="noopener">우즈베키스탄, 수십 년 된 텅스텐 채굴 폐기물 재처리 추진</a>
+          <p class="sum">우즈베키스탄이 과거 채굴 과정에서 발생해 방치된 수십 년 된 텅스텐 광산 폐기물의 재처리를 추진하고 있다. 이는 향후 글로벌 1차 텅스텐 원료 공급량에 잠재적인 변수로 작용하여 재생 원료 시장과의 경쟁 구도에 영향을 미칠 수 있다.</p><p class="also">같은 소식: <a href="https://mezha.net/ko/news/mezha-0f2fae4b905d96e53d5c39f2_uzbekistan-plans-to-reprocess-decades-old/" target="_blank" rel="noopener">Mezha.net</a></p>
+        </article>
+        <article class="card glass compact">
+          <div class="meta"><span class="region rep">이전 보도 후속</span><span class="region">미국</span><span>Finance News Network · 2026-12-08</span></div>
+          <a class="ttl" href="https://www.finnewsnetwork.com.au/archives/finance_news_network6313400.html" target="_blank" rel="noopener">퍼페추얼 리소스로스, 3차원 모델 및 고품위 텅스텐 결과로 네바다 셰를라이트 프로젝트 진전</a>
+          <p class="sum">호주증권거래소 상장사 퍼페추얼 리소스로스는 미국 네바다주의 역사적인 네바다 셰를라이트 텅스텐 프로젝트의 방대한 역사적 데이터 세트 디지털화 및 통합을 완료했다고 발표했다. 597개 역사적 시추공 기록과 현대적 지하 라이다(LiDAR) 조사 및 신규 실험실 분석 결과를 결합했다. 이를 통해 매장지 지오메트리에 대한 정밀한 이해를 확보하며 북미 브라운필드 자원 개발을 진척시키고 있다.</p>
+        </article>
+        <article class="card glass compact">
+          <div class="meta"><span class="region">중국</span><span>大河财立方 · 2026-12-07</span></div>
+          <a class="ttl" href="https://www.dahecube.com/live/905330.html" target="_blank" rel="noopener">하문텅스텐, 10주당 2위안 현금 배당 실시 예정</a>
+          <p class="sum">하문텅스텐은 제10차 이사회 제34차 회의에서 2026년 3분기 이익 배당안으로 10주당 2위안의 현금 배당을 결의했다고 공시했다. 총 배당금은 약 3억 1,800만 위안 규모이며 주주총회 심의를 앞두고 있다. 대형 텅스텐 기업의 재무적 주주 환원 정책을 보여준다.</p>
+        </article></div>
+            </details>
+        <h3 class="grp-h">공급망 및 파트너십<em>2</em></h3>
+        
+        <article class="card glass">
+          <div class="meta"><span class="region">미국</span><span>Securities.io · 2026-12-10</span></div>
+          <a class="ttl" href="https://www.securities.io/kennametal-signs-ki3r-offtake-deal-for-ugandan-tungsten/" target="_blank" rel="noopener">케나메탈, 우간다 텅스텐 광산과 장기 오프테이크 계약 체결</a>
+          <p class="sum">절삭공구 제조사 케나메탈은 공급망 다변화를 위해 우간다 KI3R 미네랄스의 텅스텐 광산과 다년산 텅스텐 정광 공급 계약을 체결했다. 우간다 대통령이 광산 가동과 케나메탈로의 수출 승인을 직접 확인했다. 이는 신규 1차 원료 확보 경로를 넓혀 재생 원료 투입 비중 및 가격 협상력에 영향을 줄 수 있다.</p><p class="also">같은 소식: <a href="https://www.marketscreener.com/news/kennametal-enters-tungsten-agreement-in-uganda-to-diversify-global-supply-chain-ce7850dbdb8ef22d" target="_blank" rel="noopener">marketscreener.com</a>, <a href="https://www.gurufocus.com/news/9248325/kennametal-kmt-stock-is-up-43-today-uganda-tungsten-supply-deal" target="_blank" rel="noopener">GuruFocus</a></p>
+        </article>
+        <article class="card glass">
+          <div class="meta"><span class="region rep">이전 보도 후속</span><span class="region">EU</span><span>Machinery Market · 2026-12-08</span></div>
+          <a class="ttl" href="https://www.machinery-market.co.uk/news/44025/Devon-shipment-strengthens-European-tungsten-supply-chain" target="_blank" rel="noopener">영국 데본 선적, 유럽 텅스텐 공급망 강화</a>
+          <p class="sum">유럽 텅스텐 제련사 볼프람 베르크바우 운트 휘텐(Wolfram)은 영국 텅스텐 웨스트가 운영하는 헤머돈 광산의 재가동 이후 첫 텅스텐 정광 선적분을 수령했다. 이번 배송은 영국의 생산지와 오스트리아의 볼프람 제련·분말 제조 전문성을 연결하여 유럽 내 책임 있는 원료 공급망을 강화하는 이정표가 된다. 유럽 내 제련용 1차 원료 흐름이 안정화됨을 보여준다.</p>
+        </article>
+        <h3 class="grp-h">투자 및 M&amp;A<em>1</em></h3>
+        
+        <article class="card glass">
+          <div class="meta"><span class="region">일본</span><span>글로벌이코노믹 · 2026-12-10</span></div>
+          <a class="ttl" href="https://www.g-enews.com/article/World/2026/12/2026120918553330550c8c1c064d_1" target="_blank" rel="noopener">일 JX어드밴스드메탈, 르완다 텅스텐 기업에 투… 中 수출통제 맞서 공급망 다변화</a>
+          <p class="sum">일본 JX어드밴스드메탈이 영국 C5 캐피털과 손잡고 르완다 트리니티 메탈스에 10억 엔 이상을 직접 투자하는 양해각서 체결을 추진한다. 중국의 수출 통제에 대응해 반도체 스퍼터링 타깃 원료인 텅스텐 등 핵심 광물 조달처를 확보하려는 목적이다. 광산 투자를 통한 원료 다변화는 향후 글로벌 초경합금 및 소재 업계의 원료 수급 지형에 변화를 줄 수 있다.</p>
+        </article>
+        <h3 class="grp-h">정책 및 규제<em>2</em></h3>
+        
+        <article class="card glass">
+          <div class="meta"><span class="region">글로벌</span><span>파이낸셜뉴스 · 2026-12-09</span></div>
+          <a class="ttl" href="https://www.fnnews.com/news/202612091340138653" target="_blank" rel="noopener">G7, 갈륨·텅스텐 공급망 다변화 추진…한국도 공조</a>
+          <p class="sum">주요 7개국(G7)은 핵심광물 장관회의를 열고 텅스텐의 특정국 공급 의존도를 현재 50%에서 30%로 낮추는 공동 목표를 설정했다. 한국도 통상교섭본부장이 화상으로 참석해 10대 전략 핵심광물의 재자원화 비중을 2030년까지 20%로 높이는 전략을 설명하며 국제 공조를 강화하기로 했다. 이는 전 세계 텅스텐 공급망 재편과 국내 리사이클링 및 비축 정책에 직접적인 정책적 모멘텀을 제공한다.</p><p class="also">같은 소식: <a href="https://www.etnews.com/20261209000375" target="_blank" rel="noopener">전자신문</a></p>
+        </article>
+        <article class="card glass">
+          <div class="meta"><span class="region">한국</span><span>朝鮮日報中文版 · 2026-12-10</span></div>
+          <a class="ttl" href="https://cnnews.chosun.com/client/news/viw.asp?nNewsNumb=20260765012&amp;cate=C01&amp;mcate=M1004" target="_blank" rel="noopener">뉴욕타임스, 영월 상동광산 재가동을 '중국 독점 견제 교두보'로 조명</a>
+          <p class="sum">미국 뉴욕타임스 등 외신이 한국 강원도 영월의 상동광산을 군사 및 첨단 산업 핵심 광물인 텅스텐의 잠재적 주요 공급원으로 집중 보도했다. 상동광산은 미국의 알몬티 인더스트리스가 운영을 맡아 연간 2,300톤을 생산하며 대부분 미국으로 수출될 예정이다. 이는 중국의 텅스텐 수출 통제 속에서 서방 진영의 대안적 공급망으로서 지니는 전략적 의미를 보여준다.</p>
+        </article>
+        <h3 class="grp-h">기술 및 공정<em>1</em></h3>
+        
+        <article class="card glass">
+          <div class="meta"><span class="region">호주</span><span>Wisevoter · 2026-12-09</span></div>
+          <a class="ttl" href="https://wisevoter.com/world/au/tas/2026/12/09/tasmania-mines-csiro-tungsten-oxide-scale-up" target="_blank" rel="noopener">태즈매니아 마이네스와 CSIRO, 호주산 삼산화텅스텐 생산 확대를 위한 150만 달러 프로젝트 출범</a>
+          <p class="sum">태즈매니아 마이네스와 호주 연방과학산업연구원(CSIRO) 및 적층제조 협동연구센터는 150만 달러 규모의 2년 간 연구 협력 프로젝트를 출범했다. 저온 공정을 실험실 수백 그램 단위에서 텅스텐 금속 분말 생산을 위한 다킬로그램 규모로 확장하는 것이 목표다. 호주가 저가 정광 수출에서 벗어나 부가가치 제련 및 분말 제조 역량을 키우려는 시도다.</p><p class="also">같은 소식: <a href="https://www.azomining.com/News.aspx?newsID=18801" target="_blank" rel="noopener">AZoMining</a></p>
+        </article>
+  </section>
+
+  <section class="sec" id="trends">
+    <h2 class="sec-h bare">오늘의 산업 흐름</h2>
+    
+        <div class="trend panel">
+          <h3>G7 공급망 다변화 정책과 주요국의 글로벌 광산·정광 투자 확대</h3>
+          <p>G7 핵심광물 장관회의에서 텅스텐 특정국 의존도를 현재 50%에서 30%로 낮추는 공동 목표를 설정한 가운데, 일본 JX어드밴스드메탈이 르완다 트리니티 메탈스에 직접 투자하고, 미국 절삭공구 제조사 케나메탈이 우간다 텅스텐 광산과 오프테이크 계약을 체결하는 등 서방 진영의 1차 원료 확보 경쟁이 가속화되고 있다.</p>
+        </div>
+        <div class="trend panel">
+          <h3>미국 CME 텅스텐 선물상품 개시와 중국 밸류체인 가격 갈등</h3>
+          <p>미국 CME그룹 산하 COMEX가 로테르담과 볼티모어 APT 가격을 기초로 하는 세계 최초의 텅스텐 선물상품 거래를 개시한 한편, 중국 내에서는 상하이강롄 데이터 기준 10월 이후 텅스텐 가격이 36% 반등하면서 상류 부문의 출하 억제와 하류 수요처의 관망세로 밸류체인 내 가격 갈등이 심화되고 있다.</p>
+        </div>
+  </section>
+
+  <section class="sec" id="insights">
+    <h2 class="sec-h bare">리사이클링 사업자 관점 시사점</h2>
+    <div class="insights panel"><ul><li>오늘 SMM 시세 기준 중국 내수 WO3는 88,996.35 USD/t, CIF 로테르담 APT는 2,900.00 USD/mtu로 집계되었으며, 중국-서방 배수는 3.45배를 기록했다. 중국 원료를 활용하여 중국 내수 판매를 가정할 때, 폐 인서트의 목표 가공비는 코발트 판매 포함 11.63 USD/kg-WO3(제외 시 7.81), 연삭 슬러지는 코발트 판매 포함 18.61 USD/kg-WO3(제외 시 15.07)로 산정된다. 서방 시장의 경우 폐 인서트 원료가(11.26 뉴스 기준, €78.00/kg)를 반영한 목표 가공비가 참고용으로 195.48 USD/kg-WO3 수준에 위치하는 등 지역별 원료 수급 구조와 가격 격차가 뚜렷하다.</li><li>정책·거시 단계에서 G7이 텅스텐 특정국 의존도를 50%에서 30%로 낮추는 목표를 설정하고 한국이 2030년까지 10대 전략 핵심광물 재자원화 비중을 20%로 높이는 전략을 설명함에 따라, 국내 리사이클링 사업자에게 우호적인 정책적 모멘텀이 형성되고 있다.</li><li>광산·정광 단계에서 일본 JX어드밴스드메탈의 르완다 광산 투자 추진 및 미국 케나메탈의 우간다 텅스텐 광산 오프테이크 계약 체결은 신규 1차 원료 공급망을 다변화하여 향후 재생 원료 투입 비중 및 가격 협상력에 복합적인 영향을 미칠 전망이다.</li><li>정책·거시 단계에서 미국 CME 산하 COMEX가 로테르담과 볼티모어 APT 가격을 기초로 하는 세계 최초의 텅스텐 선물상품(TUG) 거래를 개시함에 따라, 중국 수출 통제 이후 가격 변동성을 겪어온 글로벌 실수요 기업들의 가격 변동 위험 관리 수단이 확대되었다.</li><li>제련·중간재 단계에서 중국 내 텅스텐 가격이 10월 이후 36% 반등함에 따라 상류 부문의 가격 방어와 하류 수요처의 관망세가 맞물려 밸류체인 내 가격 갈등이 심화되고 있으며, 이는 중장기 리사이클링 원료 매입가와 최종 WO3 판매가 산정에 간접적인 지지력을 제공한다.</li><li>신규 진입 관점에서 미디어 조명을 받고 있는 국내 영월 상동광산의 1페이즈 가동 및 2페이즈 인프라 구축 진행과 맞물려, 국내 리사이클링 사업자는 초기 진입 시 국내외 1차 원료 수급 동향과 스크랩 확보 경쟁 리스크를 면밀히 점검해야 한다.</li><li>향후 1~2주 동안은 중국 밸류체인 내 가격 갈등 양상과 CME 선물상품 거래 개시에 따른 글로벌 가격 변동성 추이가 리사이클링 원료 매입 단가와 최종 제품 판매 전략에 단기적인 지표로 작용할 것으로 전망된다.</li></ul></div>
+  </section>
+
+  <footer class="foot">
+    Tungsten Recycling Daily Brief · 2026년 12월 10일<br>
+    시세 SMM(metal.com) · 로테르담 APT는 CIF 기준 · WO3 환산은 회수율 미반영<br>
+    &copy; Ben Seo · SungEel HiTech
+  </footer>
+</main>
+
+<script>
+const spots = [{"name": "새만금", "lat": 35.9494, "lon": 126.6083}, {"name": "전주시", "lat": 35.7983, "lon": 127.115}, {"name": "서울", "lat": 37.5665, "lon": 126.978}];
+// 날씨 코드 -> [심각도, 문구]. 시간 구간 안에서 가장 심한 날씨를 대표로 쓴다.
+const KIND = c => c === 0 ? [0, "맑음"]
+  : c <= 2 ? [1, "구름 조금"]
+  : c === 3 ? [2, "흐림"]
+  : (c === 45 || c === 48) ? [3, "안개"]
+  : ((c >= 71 && c <= 77) || c === 85 || c === 86) ? [6, "눈"]
+  : c >= 95 ? [7, "뇌우"]
+  : [5, "비"];
+const pick = (codes, a, b) => {
+  let best = [-1, "—"];
+  for (let h = a; h < b; h++) {
+    if (codes[h] == null) continue;
+    const k = KIND(codes[h]);
+    if (k[0] > best[0]) best = k;
+  }
+  return best[1];
+};
+
+Promise.all(spots.map(s =>
+  fetch("https://api.open-meteo.com/v1/forecast?latitude=" + s.lat
+      + "&longitude=" + s.lon
+      + "&hourly=weather_code"
+      + "&daily=temperature_2m_max,temperature_2m_min"
+      + "&timezone=Asia%2FSeoul&forecast_days=1")
+    .then(r => r.json())
+    .then(d => {
+      const w = d.hourly.weather_code, dy = d.daily;
+      const am = pick(w, 6, 12), pm = pick(w, 12, 18);
+      const sky = am === pm ? "종일 " + am : "오전 " + am + " · 오후 " + pm;
+      return '<span class="chip glass"><b>' + s.name + '</b><span class="t">'
+           + Math.round(dy.temperature_2m_min[0]) + "\u00B0 / "
+           + Math.round(dy.temperature_2m_max[0]) + "\u00B0</span><i>"
+           + sky + "</i></span>";
+    })
+    .catch(() => '<span class="chip glass"><b>' + s.name + '</b><i>—</i></span>')
+)).then(h => { document.getElementById('wx').innerHTML = h.join(''); });
+</script>
+</body></html>
