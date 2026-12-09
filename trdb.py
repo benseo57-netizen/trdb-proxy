@@ -67,6 +67,7 @@ OPML_FILE  = "feeds.opml"
 
 VAT_RATE   = 1.13          # 중국 증치세
 MTU_PER_T  = 88.5          # 1 t APT = 88.5 mtu WO3 (APT 88.5% WO3 기준)
+CHART_DAYS = 92               # 웹 추이 그래프 기간 (약 3개월)
 SEEN_KEEP_DAYS = 21        # 중복판정 보관기간
 
 # 날씨 (Open-Meteo, 키 불필요) — BRDB와 동일
@@ -3442,7 +3443,7 @@ _CHART_JS = """
       y: { grid: { color: 'rgba(128,140,160,.16)' }, border: { display: false },
            ticks: { maxTicksLimit: 5, font: { size: 11 }, callback: v => fmt(v) } },
       x: { grid: { display: false },
-           ticks: { maxRotation: 0, autoSkipPadding: 20, font: { size: 11 } } }
+           ticks: { maxRotation: 0, autoSkipPadding: 28, maxTicksLimit: 7, font: { size: 11 } } }
     }
   });
   const money = v => '$' + (v >= 1000 ? (v/1000).toFixed(1).replace(/\\.0$/, '') + 'k' : v.toFixed(0));
@@ -3534,7 +3535,9 @@ def build_price_web(price_data, usd_cny, hist, data_path="data/prices.json") -> 
         <div class="fold tbl panel"><table class="px wide c2"><tbody>{ex_rows}</tbody></table></div>
       </details>""" if ex_rows else ""
 
-    recent = (hist or [])[-30:]
+    # 추이 그래프 기간: 최근 3개월 (날짜 기준, 결측일이 있어도 기간이 줄지 않게)
+    cut = (now_kst().date() - timedelta(days=CHART_DAYS)).isoformat()
+    recent = [h for h in (hist or []) if h.get("date", "") >= cut]
     n = len(recent)
     CD = {"labels": [h["date"][5:] for h in recent]}
     for k in ("wo3", "apt_cn"):
@@ -3557,7 +3560,7 @@ def build_price_web(price_data, usd_cny, hist, data_path="data/prices.json") -> 
       </div>"""
 
     note = ("데이터가 하루치입니다. 며칠 누적되면 추세가 보입니다."
-            if n < 3 else f"최근 {n}일 · SMM 증치세 제외 기준")
+            if n < 3 else f"최근 3개월({n}일) · SMM 증치세 제외 기준")
 
     charts = f"""
       <h3 class="sub-h">추이</h3>
@@ -3963,7 +3966,7 @@ def build_email(data, price_data=None, usd_cny=7.15, web_url=""):
                       color:{_E_INK};text-decoration:none;{_EF}">전체 브리프 열기 &rarr;</a>
           </td></tr></table>
         <p style="margin:16px 0 0;font-size:12px;color:#a8a29e;{_EF}">
-          주제별 기사 · 원문 링크 · 롱테일 시세 전 품목 · 30일 추이 · CSV 내려받기</p>
+          주제별 기사 · 원문 링크 · 롱테일 시세 전 품목 · 3개월 추이 · CSV 내려받기</p>
       </td></tr>
     </table>
   </td></tr>"""
