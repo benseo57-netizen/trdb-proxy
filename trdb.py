@@ -1433,14 +1433,16 @@ def format_price_for_prompt(price_data: dict, usd_cny: float, spreads: dict) -> 
         L.append(f"\n[목표 가공비 $/kg-WO3]  시장별(그 시장 원료 → 그 시장 판매) · "
                  f"회수율 {tc['recovery']*100:.0f}% · 마진 {tc['margin']*100:.0f}% (잠정)")
         for mk in tc["markets"]:
-            sale = f"${mk['sale']:,.2f}" if mk["sale"] else "없음"
+            sale = f"${mk['sale']:,.2f}/kg-WO3" if mk["sale"] else "없음"
             L.append(f"  [{mk['label']}] 판매가 {sale} ({mk['sale_note']})")
             for r in tc["rows"]:
                 c = r["cells"][mk["id"]]
+                if c.get("ref"):                        # 소량 매입가 참고값은 AI 요약에 넘기지 않는다
+                    continue
                 if not c["ok"]:
                     L.append(f"    {r['label']}: {c['why']}")
                 else:
-                    L.append(f"    {r['label']}: 목표 가공비 {_usd(c['cap'])} "
+                    L.append(f"    {r['label']}: 목표 가공비 {_usd(c['cap'])}/kg-WO3 "
                              f"(원료비 ${c['feed_cost']:,.2f}, {c['src']})"
                              + (f" · 코발트 판매 ${c['co']:,.2f} 포함, 제외 시 {_usd(c['cap_wo_co'])}" if c["co"] else "")
                              + (f" ※ 참고용({c['stale']})" if c["stale"] else ""))
