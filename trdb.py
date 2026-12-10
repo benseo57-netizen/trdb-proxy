@@ -850,8 +850,12 @@ async def _scrape_detail(page, t: dict) -> dict:
         if not (t["lo"] < usd_excl < t["hi"]):
             return {**base, "status": f"ERROR: 범위 이탈 ({usd_excl})"}
 
-        pcts = re.findall(r"[+\-]?[\d,]+\.?\d*\s*\(([+\-]?\d+\.?\d*%)\)", text)
-        change = next((p for p in pcts if p != "0%"), ("0.00%" if pcts else "N/A"))
+        # 첫 표기가 해당 품목 (예전엔 첫 '0%가 아닌' 값을 골라 다른 품목 등락을 가져올 수 있었음).
+        # 최종 등락은 recalc_spot_change()가 전일 TRDB 기록 대비로 다시 계산한다.
+        pcts = re.findall(r"[+\-\u2212]?[\d,]+\.?\d*\s*\(([+\-\u2212]?\d+\.?\d*%)\)", text)
+        change = pcts[0].replace("\u2212", "-") if pcts else "N/A"
+        if re.fullmatch(r"[+\-]?0(\.0+)?%", change):
+            change = "0.00%"
 
         today  = now_kst().date()
         cands  = [d for d in (parse_quote_date(s)
@@ -1461,6 +1465,37 @@ def format_price_for_prompt(price_data: dict, usd_cny: float, spreads: dict) -> 
 # ============================================================
 # 시세 이력
 # ============================================================
+# SMM 상세 페이지 등락 표기가 0(0%)로 굳어 있는 경우가 있어(2026-12 확인),
+# SMM 고시 품목은 전일 TRDB 기록(USD, VAT 제외)과 비교해 직접 계산한다.
+# SMM 로그인 이력의 Change 열과 같은 기준이라 환율 변동도 포함된다.
+# 수동·유럽 매입상 품목은 계산하지 않는다.
+def recalc_spot_change(price_data: dict) -> None:
+    if not price_data:
+        return
+    try:
+        with open(PRICE_JSON, encoding="utf-8") as f:
+            hist = json.load(f)
+    except Exception as e:
+        print(f"  ! 등락 계산용 이력 읽기 실패({e}) - SMM 표기 유지")
+        return
+    today = now_kst().strftime("%Y-%m-%d")
+    prev  = next((h for h in reversed(hist) if h.get("date", "") < today), None)
+    if not prev:
+        return
+    manual = {t["key"] for t in SPOT_TARGETS if t.get("manual")}
+    for r in price_data.get("spot", []):
+        k = r.get("key")
+        cur, old = r.get("usd_excl"), prev.get(k)
+        if k in manual or r.get("status") != "OK" or not cur or not old:
+            continue
+        diff = cur - old
+        pct  = diff / old * 100
+        txt  = "0.00%" if abs(pct) < 0.005 else f"{pct:+.2f}%"
+        print(f"  [등락 재계산] {r.get('name')}: {old:,.2f} -> {cur:,.2f} {txt} "
+              f"(SMM 표기 {r.get('change_pct')}, 전일 기록 {prev['date']})")
+        r["change_pct"], r["change_src"] = txt, "trdb_hist"
+
+
 def append_price_history(price_data: dict, usd_cny: float, spreads: dict) -> list:
     os.makedirs(os.path.dirname(PRICE_JSON), exist_ok=True)
     hist = []
@@ -1492,6 +1527,10 @@ def append_price_history(price_data: dict, usd_cny: float, spreads: dict) -> lis
         "cn_west_x":    round(spreads["중서괴리"]["x"], 3) if "중서괴리" in spreads else None,
         "regen_ratio":  round(spreads["재생가격비"]["pct"], 2) if "재생가격비" in spreads else None,
     }
+    # 위안화 원가(VAT 포함) - 환율 효과와 실제 가격 변동을 나눠 보기 위해 저장
+    for k, r in m.items():
+        if r.get("cny_incl"):
+            row[f"{k}_cny"] = r["cny_incl"]
     row["scrap_ins_eu"] = g("scrap_ins_eu")
     row["scrap_slg_eu"] = g("scrap_slg_eu")
     # 목표 가공비 — 원료별 × 시장별 (tc_<sludge|insert|conc>_<cn|west>)
@@ -4160,6 +4199,7 @@ async def main():
         price_data = await scrape_prices()
     except Exception as e:
         print(f"! 시세 수집 실패({e}) — 시세 없이 계속")
+    recalc_spot_change(price_data)
 
     if price_data:
         sp = compute_spreads(price_data)
