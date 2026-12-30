@@ -2106,5 +2106,23 @@
   "tc_insert_west": 201.41,
   "tc_conc_cn": 11.21,
   "tc_conc_west": 40.42
+ },
+ {
+  "date": "2026-12-31",
+  "usd_cny": 6.6621,
+  "wo3": null,
+  "apt_cn": null,
+  "apt_rott": null,
+  "scrap_sludge": 3.0,
+  "scrap_cnc": 5.0,
+  "scrap_ball": 6.0,
+  "conc65": null,
+  "wc_new": null,
+  "wc_regen": null,
+  "co_sulph": null,
+  "cn_west_x": null,
+  "regen_ratio": null,
+  "scrap_ins_eu": 82.65660000000001,
+  "scrap_slg_eu": 38.1492
  }
 ]
