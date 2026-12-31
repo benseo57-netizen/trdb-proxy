@@ -194,7 +194,7 @@ SPOT_URL = "https://www-old.metal.com/Tungsten/{pid}"   # 2026-12-31 폐기됨 (
 KOMIS_URL = "https://www.komis.or.kr/Komis/RsrcPrice/MinorMetals"
 # 출처 교체일. 이전 이력(SMM 기준)은 품목 기준이 달라 그래프·등락 계산에서 뗀다 (_load_hist 참고).
 SRC_TAG = "komis1"
-SRC_SWITCHED_KEYS = ("wo3", "apt_cn", "apt_rott", "conc65", "wc_new",
+SRC_SWITCHED_KEYS = ("wo3", "apt_cn", "conc65", "wc_new",            # 로테르담 APT는 같은 SMM 평가라 이어 씀
                      "cn_west_x", "regen_ratio",
                      "tc_sludge_cn", "tc_insert_cn", "tc_conc_cn",
                      "tc_sludge_west", "tc_insert_west", "tc_conc_west")
