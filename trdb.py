@@ -111,15 +111,18 @@ SPOT_TARGETS = [
     # ── 판매 제품 ──
     # 2026-12-31 SMM 옛 사이트(www-old) 폐기로 출처 교체 (SMM 새 사이트는 로그인해야 가격이 보임).
     #   komis : 한국광해광업공단 KOMIS 희소금속 가격 (로그인 없음, 일간) — 품목명은 KOMIS 품목 선택값
-    #   cme   : CME 텅스텐 APT 선물(Fastmarkets 로테르담/볼티모어) 근월물 정산가
+    #   eu_apt: SMM 무료 유럽 주간 기사 본문의 로테르담 APT
     #   nosrc : 무료 공개 출처를 찾지 못한 품목 — 잘못된 값 대신 빈칸으로 둔다
     {"key": "wo3",        "name": "WO3 산화텅스텐",    "name_en": "KOMIS · Tungsten Oxide 99.95% EXW China",
      "komis": "Tungsten Oxide", "unit": "USD/t",     "wo3": 1.0, "wo3_note": "WO3 99.95%", "lo": 5_000, "hi": 500_000, "grp": "판매 제품"},
     # ── 벤치마크 ──
     {"key": "apt_cn",     "name": "APT (중국)",        "name_en": "KOMIS · APT 88.5% EXW China",
      "komis": "Tungsten APT", "unit": "USD/t",     "wo3": 0.885, "wo3_note": "WO3 88.5%", "lo": 5_000, "hi": 500_000, "grp": "벤치마크"},
-    {"key": "apt_rott",   "name": "APT (로테르담)",    "name_en": "CME TUG 선물 근월물 정산가 · Fastmarkets APT 88.5% Rotterdam/Baltimore",
-     "cme": True, "unit": "USD/mtu",   "wo3": 0.885, "wo3_note": "WO3 88.5%", "lo": 100,   "hi": 20_000,  "grp": "벤치마크",
+    # 로테르담 APT: SMM 무료 유럽 주간 기사 본문('APT CIF Rotterdam offers … $2,800-3,000/mtu')의 범위 중간값.
+    #   주간 기사라 못 찾는 날은 마지막으로 찾은 값(docs/data/eu_scrap.json)을 기준일 배지와 함께 쓴다.
+    #   CME 텅스텐 선물 정산가 페이지는 자동 접속을 막아(HTTP2 오류) 쓰지 않는다.
+    {"key": "apt_rott",   "name": "APT (CIF 로테르담)", "name_en": "SMM 무료 주간 기사 · APT 88.5% CIF Rotterdam",
+     "eu_apt": True, "unit": "USD/mtu",   "wo3": 0.885, "wo3_note": "WO3 88.5%", "lo": 100,   "hi": 20_000,  "grp": "벤치마크",
      "novat": True},
     # ── 원료 ──
     {"key": "scrap_sludge","name": "연삭 슬러지",      "name_en": "Tungsten Steel Scrap from Grinding Process",
@@ -182,15 +185,13 @@ TARGET_COST = {
     "feeds": [
         ("연삭 슬러지",     "scrap_sludge", "scrap_slg_eu", "중국은 WO3 1%당 단가 고시(규격 WO3 80% 이상) · 서방은 매입상 공개가, WO3 80% 가정"),
         ("폐 인서트",       "scrap_cnc",    "scrap_ins_eu", "WO3 환산 100.9% (W 80% 가정, 실거래는 분석치 정산)"),
-        ("흑중석 정광 65%", "conc65",       "conc_west",    "WO3 65%"),
+        ("텅스텐 정광 65%", "conc65",       "conc_west",    "WO3 65%"),
     ],
 }
 
 SPOT_URL = "https://www-old.metal.com/Tungsten/{pid}"   # 2026-12-31 폐기됨 (410) — 참고용으로만 남김
 
 KOMIS_URL = "https://www.komis.or.kr/Komis/RsrcPrice/MinorMetals"
-CME_APT_URL = ("https://www.cmegroup.com/markets/metals/battery-metals/"
-               "tungsten-apt-rotterdam-baltimore-fastmarkets.settlements.html")
 # 출처 교체일. 이전 이력(SMM 기준)은 품목 기준이 달라 그래프·등락 계산에서 뗀다 (_load_hist 참고).
 SRC_TAG = "komis1"
 SRC_SWITCHED_KEYS = ("wo3", "apt_cn", "apt_rott", "conc65", "wc_new",
@@ -1102,6 +1103,57 @@ def _article_only(text: str, title: str) -> str:
     return body[:min(ends)] if ends else body
 
 
+_EU_TEXTS: list = []      # 이번 실행에서 읽은 SMM 유럽 기사 (pub, link, title, 본문, 주간기사 여부)
+
+# 'APT CIF Rotterdam offers held steady at $2,800-3,000/mtu', 'APT CIF Rotterdam offer range moved up to $2,600-3,000/mtu'
+_EU_APT_RE = re.compile(r"APT\s+CIF\s*\(?\s*Rotterdam[^$€\n]{0,80}?(?:US\$|USD\s?|\$)\s?(\d{1,2},?\d{3})"
+                        r"(?:\s*[-–~]\s*(?:US\$|USD\s?|\$)?\s?(\d{1,2},?\d{3}))?\s*(?:/|per\s+)(?:mtu|metric ton unit)", re.I)
+
+
+def _parse_eu_apt(text: str) -> tuple | None:
+    """기사 본문 → (중간값, 하한, 상한) $/mtu. 첫 번째 'APT CIF Rotterdam … $/mtu' 문장."""
+    m = _EU_APT_RE.search(text)
+    if not m:
+        return None
+    lo = float(m.group(1).replace(",", ""))
+    hi = float(m.group(2).replace(",", "")) if m.group(2) else lo
+    if not (300 < lo <= hi < 10_000):
+        return None
+    return ((lo + hi) / 2, lo, hi)
+
+
+def _apt_rott_from_news(t: dict) -> dict:
+    """이번 실행에서 읽은 유럽 주간 기사 → 로테르담 APT. 없으면 마지막 저장값."""
+    for pub, link, title, text, weekly in sorted(_EU_TEXTS, key=lambda x: x[0], reverse=True):
+        if not weekly:                       # 연간 리뷰 등은 과거 가격이 섞여 있어 쓰지 않는다
+            continue
+        got = _parse_eu_apt(text)
+        print(f"\n      [{pub:%m.%d}] {title[:60]} → {f'${got[1]:,.0f}-{got[2]:,.0f}/mtu' if got else '가격 없음'}", end=" ")
+        if got:
+            d = pub.strftime("%Y-%m-%d")
+            src = f"SMM 뉴스: {title[:80]} (${got[1]:,.0f}-{got[2]:,.0f}/mtu)"
+            cache = _load_json(EU_CACHE)
+            if (cache.get(t["key"]) or {}).get("date", "") <= d:
+                cache[t["key"]] = {"usd": got[0], "lo": got[1], "hi": got[2], "date": d,
+                                   "how": "뉴스", "source": src, "url": link}
+                with open(EU_CACHE, "w", encoding="utf-8") as f:
+                    json.dump(cache, f, ensure_ascii=False, indent=1)
+            break
+    c = _load_json(EU_CACHE).get(t["key"])
+    if not c or not c.get("usd"):
+        return {**_base_row(t), "status": "ERROR: 유럽 주간 기사에서 APT 가격 못 찾음"}
+    dt = datetime.strptime(c["date"], "%Y-%m-%d")
+    lag = (now_kst().date() - dt.date()).days
+    return {**_base_row(t), "url": c.get("url"), "date": dt.strftime("%b %d, %Y"),
+            "usd_excl": c["usd"], "cny_incl": None, "cny_excl": None,
+            "usd_kg_wo3": _wo3_conv(c["usd"], t["unit"], t.get("wo3")),
+            "change_pct": "N/A", "per_wo3": False, "eur_orig": None,
+            "basis": f"{dt.month:02d}.{dt.day:02d} 뉴스", "delayed": lag >= MANUAL_STALE_DAYS,
+            "manual": True, "manual_src": c.get("source"),
+            "src_name": f"SMM 유럽 주간 기사 ${c.get('lo', c['usd']):,.0f}-{c.get('hi', c['usd']):,.0f}/mtu 중간값",
+            "status": "OK"}
+
+
 async def _scrape_eu_news(page, t: dict) -> dict | None:
     """SMM 유럽 주간 기사 본문에서 유럽 인서트 가격을 찾는다.
     기사 찾기: SMM 검색·목록 페이지 + RSS(2026-12-03부터 빈 목록) + 구글뉴스.
@@ -1174,6 +1226,7 @@ async def _scrape_eu_news(page, t: dict) -> dict | None:
             text = _article_only(await page.inner_text("body"), title)
         except Exception:
             continue
+        _EU_TEXTS.append((pub, link, title, text, any(w in title.lower() for w in _EU_WEEKLY + ("european tungsten",))))
         eur = _parse_eu_insert(text)
         print(f"\n      [{pub:%m.%d}] {title[:60]} → {f'€{eur:g}' if eur else '가격 없음'}", end=" ")
         if eur:
@@ -1226,7 +1279,7 @@ async def _scrape_dealer(page, t: dict) -> dict | None:
 
 
 # ============================================================
-# 시세 — 2026-12-31 출처 교체 (KOMIS · CME · SMM 공개가)
+# 시세 — 2026-12-31 출처 교체 (KOMIS · SMM 공개가·기사)
 # ============================================================
 _KOMIS_JS = r"""() => {
   const out = {crtr: '', cap: '', row: null};
@@ -1318,7 +1371,8 @@ def _komis_row(t: dict, d: dict | None) -> dict:
             raise ValueError(f"단위 확인 불가 ({crtr})")
         src_u = mu.group(2).lower()
         grade = None
-        mg = re.search(r"(\d+(?:\.\d+)?)\s*%", crtr)
+        mb = re.search(r"(\d+(?:\.\d+)?)\s*-?\s*basis", crtr, re.I)   # 'USD/mt 65-basis' = WO3 65% 환산 톤당
+        mg = mb or re.search(r"(\d+(?:\.\d+)?)\s*%", crtr)
         if mg:
             grade = float(mg.group(1)) / 100
 
@@ -1359,83 +1413,15 @@ def _komis_row(t: dict, d: dict | None) -> dict:
         return {**base, "status": f"ERROR: KOMIS 파싱 실패 ({str(e)[:120]})"}
 
 
-_CME_JS = r"""() => {
-  const tbls = [...document.querySelectorAll('table')];
-  for (const t of tbls) {
-    const hs = [...t.querySelectorAll('thead th, thead td')].map(h => h.innerText.trim().toUpperCase());
-    const si = hs.findIndex(h => h.startsWith('SETTLE'));
-    if (si < 0) continue;
-    const rows = [...t.querySelectorAll('tbody tr')].map(r => [...r.cells].map(c => c.innerText.trim()));
-    return {headers: hs, settle: si, rows: rows.slice(0, 6)};
-  }
-  return null;
-}"""
-
-
-async def _scrape_cme(page, t: dict) -> dict:
-    """CME 텅스텐 APT 선물 정산가(근월물). 공개 정산가 페이지."""
-    base = _base_row(t)
-    try:
-        await page.goto(CME_APT_URL, wait_until="domcontentloaded", timeout=40000)
-        try:
-            await page.wait_for_selector("table", timeout=20000)
-        except Exception:
-            pass
-        await page.wait_for_timeout(5000)
-        d = await page.evaluate(_CME_JS)
-        text = await page.inner_text("body")
-        if not d:
-            print(f"\n      [진단] CME 페이지 앞부분: {_peek(text)}")
-            return {**base, "status": "ERROR: CME 정산가 표 없음"}
-        print(f"\n      [CME] 머리글 {d['headers'][:8]} | {d['rows'][:2]}", end=" ")
-        pick = None
-        for r in d["rows"]:
-            if len(r) > d["settle"]:
-                v = r[d["settle"]].replace(",", "").rstrip("ABab")
-                if re.fullmatch(r"\d+(?:\.\d+)?", v):
-                    pick = (r[0], float(v), r)
-                    break
-        if not pick:
-            return {**base, "status": "ERROR: CME 정산가 숫자 없음"}
-        month, usd, r = pick
-        if not (t["lo"] < usd < t["hi"]):
-            return {**base, "status": f"ERROR: 범위 이탈 ({usd})"}
-        # 정산 기준일: 페이지 문구에서 찾는다 (예: 'Trade Date' 선택칸, '30 Dec 2026')
-        date_txt = "N/A"
-        md = re.search(r"(\d{1,2})\s+(" + _MON_RE + r")\w*\s+(\d{4})", text)
-        if md:
-            date_txt = f"{md.group(2)} {int(md.group(1)):02d}, {md.group(3)}"
-        else:
-            md = re.search(r"(" + _MON_RE + r")\w*\s+(\d{1,2}),?\s+(\d{4})", text)
-            if md:
-                date_txt = f"{md.group(1)} {int(md.group(2)):02d}, {md.group(3)}"
-        basis, stale = make_basis(date_txt, "정산")
-        chg = None
-        hs = d["headers"]
-        ci = next((i for i, h in enumerate(hs) if h.startswith("CHANGE")), None)
-        if ci is not None and len(r) > ci:
-            try:
-                c = float(r[ci].replace(",", "").replace("+", ""))
-                prev = usd - c
-                chg = "0.00%" if abs(c) < 1e-9 else f"{c / prev * 100:+.2f}%"
-            except Exception:
-                chg = None
-        return {**base, "name_en": f"{t['name_en']} · {month}", "url": CME_APT_URL,
-                "date": date_txt, "usd_excl": usd, "cny_incl": None, "cny_excl": None,
-                "usd_kg_wo3": _wo3_conv(usd, t["unit"], t.get("wo3")),
-                "change_pct": chg or "N/A", "change_src": "cme" if chg else None,
-                "per_wo3": False, "eur_orig": None, "src_name": f"CME {month} 정산가",
-                "basis": basis, "delayed": stale, "status": "OK"}
-    except Exception as e:
-        return {**base, "status": f"ERROR: CME {type(e).__name__}: {str(e)[:120]}"}
-
-
 async def _scrape_smm_public(page, t: dict) -> dict:
     """SMM 새 사이트에서 로그인 없이 보이는 공개 가격(증치세 포함) ÷ 1.13. BRDB와 같은 방식."""
     base = _base_row(t)
     try:
-        await page.goto(t["url"], wait_until="domcontentloaded", timeout=30000)
-        await page.wait_for_timeout(3000)
+        try:
+            await page.goto(t["url"], wait_until="domcontentloaded", timeout=60000)
+        except Exception as e:                          # 느린 날이 있다 — 그래도 그려진 만큼 읽어 본다
+            print(f"(로딩 지연 {type(e).__name__})", end=" ")
+        await page.wait_for_timeout(4000)
         text = await page.inner_text("body")
         m = re.search(re.escape(t["price_label"]) + r"\s+(?:SMM-[\w-]+\s+)?(" + _NUM + r")\s+USD/t", text)
         if not m:
@@ -1488,7 +1474,7 @@ def _load_hist() -> list:
 
 
 async def scrape_prices() -> dict:
-    print("\n[텅스텐 시세 수집 — KOMIS · CME · SMM 공개가 · 유럽 기사/매입상]")
+    print("\n[텅스텐 시세 수집 — KOMIS · SMM 공개가 · 유럽 기사/매입상]")
     spot, extras = [], {}
 
     async with async_playwright() as p:
@@ -1511,14 +1497,14 @@ async def scrape_prices() -> dict:
             try:
                 if t.get("komis"):
                     r = _komis_row(t, komis.get(t["komis"]))
-                elif t.get("cme"):
-                    r = await asyncio.wait_for(_scrape_cme(page, t), timeout=90)
+                elif t.get("eu_apt"):
+                    r = {**_base_row(t), "status": "ERROR: 기사 탐색 전"}   # 아래에서 유럽 기사로 채운다
                 elif t.get("nosrc"):
                     r = {**_base_row(t), "status": "ERROR: 무료 공개 시세 없음"}
                 elif t.get("skip_page"):
                     r = {**_base_row(t), "status": "ERROR: 고시 페이지 없음"}
                 elif t.get("price_label"):
-                    r = await asyncio.wait_for(_scrape_smm_public(page, t), timeout=75)
+                    r = await asyncio.wait_for(_scrape_smm_public(page, t), timeout=100)
                 else:
                     r = {**_base_row(t), "status": "ERROR: 수집 방법 없음"}
             except asyncio.TimeoutError:
@@ -1539,6 +1525,15 @@ async def scrape_prices() -> dict:
             spot.append(r)
             print("OK" if r["status"] == "OK" else f"! {r['status']}", flush=True)
             await asyncio.sleep(1)
+
+        # 로테르담 APT — 유럽 인서트 단계에서 읽은 SMM 유럽 주간 기사 본문을 다시 쓴다
+        for i, r in enumerate(spot):
+            t = next((x for x in SPOT_TARGETS if x["key"] == r["key"]), {})
+            if t.get("eu_apt"):
+                print(f"  {t['name']} (유럽 주간 기사 {len(_EU_TEXTS)}건 확인) ...", end=" ", flush=True)
+                spot[i] = _apt_rott_from_news(t)
+                print("OK " + spot[i].get("basis", "") if spot[i]["status"] == "OK"
+                      else f"! {spot[i]['status']}", flush=True)
 
         # 롱테일(목록 페이지)은 SMM 옛 사이트 폐기로 중단 — 무료 공개 대체 출처 없음
         await browser.close()
@@ -1697,7 +1692,7 @@ def compute_spreads(price_data: dict) -> dict:
 
 def format_price_for_prompt(price_data: dict, usd_cny: float, spreads: dict) -> str:
     L = [f"수집 {now_kst():%H:%M} KST | USD/CNY {usd_cny:.2f} | 출처: KOMIS(한국광해광업공단) 중국 수출가 USD, "
-         f"CME APT 선물 정산가, SMM 공개가·유럽 기사, 독일 매입상 (2026-12-31 SMM 고시에서 교체, 이전 값과 기준 다름)"]
+         f"로테르담 APT·유럽 인서트는 SMM 무료 주간 기사, 황산코발트는 SMM 공개가, 독일 매입상 (2026-12-31 SMM 고시에서 교체, 이전 값과 기준 다름)"]
 
     L.append("\n[헤드라인 시세]")
     for r in price_data.get("spot", []):
@@ -1771,10 +1766,10 @@ def recalc_spot_change(price_data: dict) -> None:
     for r in price_data.get("spot", []):
         k = r.get("key")
         cur, old = r.get("usd_excl"), prev.get(k)
-        # KOMIS·CME는 출처가 밝힌 전일 대비 등락을 그대로 쓴다
+        # KOMIS는 출처가 밝힌 전일 대비 등락을 그대로 쓴다
         # (고시일이 TRDB 실행일과 어긋나 TRDB 이력과 비교하면 0%나 이틀치가 잡힌다)
         if k in manual or r.get("status") != "OK" or not cur or not old \
-                or r.get("change_src") in ("komis", "cme"):
+                or r.get("change_src") == "komis":
             continue
         diff = cur - old
         pct  = diff / old * 100
@@ -3882,7 +3877,7 @@ def build_price_web(price_data, usd_cny, hist, data_path="data/prices.json") -> 
       </div>"""
 
     note = ("데이터가 하루치입니다. 며칠 누적되면 추세가 보입니다."
-            if n < 3 else f"최근 3개월({n}일) · 2026-12-31부터 KOMIS·CME 기준")
+            if n < 3 else f"최근 3개월({n}일) · 2026-12-31부터 KOMIS 기준")
 
     charts = f"""
       <h3 class="sub-h">추이</h3>
@@ -3911,7 +3906,7 @@ def build_price_web(price_data, usd_cny, hist, data_path="data/prices.json") -> 
     return f"""
   <section class="sec" id="price">
     <h2 class="sec-h">텅스텐 시세</h2>
-    <p class="sec-s">{today} · 출처: 한국광해광업공단 KOMIS(중국 수출가 USD) · CME · SMM 공개가 · 품목 옆 태그가 시세 기준일 · WO3 환산은 회수율 미반영 이론치</p>
+    <p class="sec-s">{today} · 출처: 한국광해광업공단 KOMIS(중국 수출가 USD) · SMM 공개가·무료 기사 · 품목 옆 태그가 시세 기준일 · WO3 환산은 회수율 미반영 이론치</p>
     <div class="row">
       <div>{_w_spread_badges(spreads) or '&nbsp;'}</div>
       <button class="btn glass" onclick="dlCsv()">CSV 받기</button>
@@ -4040,7 +4035,7 @@ def build_web(data, price_data=None, usd_cny=7.15, hist=None, in_archive=False):
 
   <footer class="foot">
     Tungsten Recycling Daily Brief · {today}<br>
-    시세 출처: 한국광해광업공단 KOMIS(komis.or.kr) · CME Group · SMM(metal.com) 공개가·기사 · vhm-hartmetall.de · WO3 환산은 회수율 미반영<br>
+    시세 출처: 한국광해광업공단 KOMIS(komis.or.kr) · SMM(metal.com) 공개가·무료 기사 · vhm-hartmetall.de · WO3 환산은 회수율 미반영<br>
     &copy; Ben Seo · SungEel HiTech
   </footer>
 </main>
@@ -4200,7 +4195,7 @@ def build_email(data, price_data=None, usd_cny=7.15, web_url=""):
   <tr>
     <td style="padding:0 22px 6px;">
       <p style="margin:0 0 4px;font-size:12px;color:#64748b;padding:0 6px;{_EF}">
-        {now_kst():%Y.%m.%d} · 출처 KOMIS(중국 수출가 USD)·CME·SMM 공개가 · USD/CNY {usd_cny:.2f} ·
+        {now_kst():%Y.%m.%d} · 출처 KOMIS(중국 수출가 USD)·SMM 공개가·기사 · USD/CNY {usd_cny:.2f} ·
         WO3 환산은 회수율 미반영 이론치</p>
       <table width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
         <td style="padding:4px 6px 8px;">{_spread_badges(spreads) or '&nbsp;'}</td></tr></table>
@@ -4225,7 +4220,7 @@ def build_email(data, price_data=None, usd_cny=7.15, web_url=""):
              style="font-size:13px;font-weight:700;color:#9a3412;text-decoration:none;{_EF}">원료 시세 · 목표 가공비 자세히 보기 &rarr;</a>
         </td></tr></table>
       <p style="margin:10px 6px 0;color:#94a3b8;font-size:11px;text-align:right;{_EF}">
-        목표 가공비는 잠정 전제 기반 · 시세 출처 <b>한국광해광업공단 KOMIS</b> · CME(로테르담 APT 선물) · SMM 공개가</p>
+        목표 가공비는 잠정 전제 기반 · 시세 출처 <b>한국광해광업공단 KOMIS</b> · SMM 공개가·무료 기사(로테르담 APT)</p>
     </td>
   </tr>"""
 

@@ -1,10 +1,10 @@
 {
  "scrap_ins_eu": {
-  "eur": 78.0,
-  "date": "2026-11-26",
+  "eur": 80.0,
+  "date": "2026-12-10",
   "how": "뉴스",
-  "source": "SMM 뉴스: APT sentiment lags behind in following the rise, scrap stockpiling before the ho",
-  "url": "https://news.metal.com/newscontent/77M76DATNPSSTRSPQV4LDBD2DLOISEXFVVVWEJY-apt-sentiment-lags-behind-in-following-the-rise-scrap-stockpiling-before-the-holiday-pushes-up-prices-european-tungsten"
+  "source": "SMM 뉴스: European Tungsten | Tight spot supply of APT pushes up premiums, scrap prices st",
+  "url": "https://news.metal.com/newscontent/V3HXY6LODNGFCFXD5IYZGREBS6P4HVODFGEQUYY-european-tungsten-tight-spot-supply-of-apt-pushes-up-premiums-scrap-prices-stabilize-as-speculation-recedes"
  },
  "scrap_slg_eu": {
   "eur": 36.0,
@@ -12,5 +12,14 @@
   "how": "매입상",
   "source": "vhm-hartmetall.de €32~40/kg",
   "url": "https://www.vhm-hartmetall.de/aktueller-hartmetall-preis"
+ },
+ "apt_rott": {
+  "usd": 2900.0,
+  "lo": 2800.0,
+  "hi": 3000.0,
+  "date": "2026-12-10",
+  "how": "뉴스",
+  "source": "SMM 뉴스: European Tungsten | Tight spot supply of APT pushes up premiums, scrap prices st ($2,800-3,000/mtu)",
+  "url": "https://news.metal.com/newscontent/V3HXY6LODNGFCFXD5IYZGREBS6P4HVODFGEQUYY-european-tungsten-tight-spot-supply-of-apt-pushes-up-premiums-scrap-prices-stabilize-as-speculation-recedes"
  }
 }
