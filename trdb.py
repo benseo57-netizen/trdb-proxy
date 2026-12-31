@@ -1291,6 +1291,10 @@ _KOMIS_JS = r"""() => {
     const tr = cap.closest('table').querySelector('tbody tr');
     if (tr) out.row = [...tr.cells].map(c => c.innerText.trim());
   }
+  // 일별 이력 (그래프 초기값 채우기용) — '기준가격 및 등락률 현황' 표의 기준일·기준가격
+  const cap2 = [...document.querySelectorAll('table caption')].find(c => c.innerText.includes('기준가격 및 등락률'));
+  out.hist = cap2 ? [...cap2.closest('table').querySelectorAll('tbody tr')].slice(0, 130)
+                      .map(r => [r.cells[0] && r.cells[0].innerText.trim(), r.cells[1] && r.cells[1].innerText.trim()]) : [];
   return out;
 }"""
 
@@ -1404,7 +1408,15 @@ def _komis_row(t: dict, d: dict | None) -> dict:
         dt = datetime.strptime(row[0], "%Y-%m-%d")
         date_txt = dt.strftime("%b %d, %Y")
         basis, stale = make_basis(date_txt)
-        return {**base, "name_en": f"KOMIS · {crtr}", "url": KOMIS_URL,
+        fx = usd / price                                 # 이력도 같은 단위로
+        khist = []
+        for dd, pp in d.get("hist") or []:
+            try:
+                if re.fullmatch(r"\d{4}-\d{2}-\d{2}", dd or ""):
+                    khist.append((dd, round(float(pp.replace(",", "")) * fx, 2)))
+            except Exception:
+                pass
+        return {**base, "name_en": f"KOMIS · {crtr}", "url": KOMIS_URL, "komis_hist": khist,
                 "date": date_txt, "usd_excl": usd, "cny_incl": None, "cny_excl": None,
                 "usd_kg_wo3": _wo3_conv(usd, unit, g), "change_pct": change, "change_src": "komis",
                 "per_wo3": False, "eur_orig": None, "src_name": f"KOMIS {t['name']}",
@@ -1459,8 +1471,9 @@ def _load_hist() -> list:
     except Exception:
         return []
     for h in hist:
-        if h.get("src") == SRC_TAG:
+        if h.get("src") == SRC_TAG or h.get("smm_moved"):
             continue
+        h["smm_moved"] = True
         for k in SRC_SWITCHED_KEYS:
             if k in h:
                 v = h.pop(k)
@@ -1819,6 +1832,24 @@ def append_price_history(price_data: dict, usd_cny: float, spreads: dict) -> lis
                 if c["ok"]:
                     row[f"tc_{r['slug']}_{mid}"] = round(c["cap"], 2)
     hist = [h for h in hist if h.get("date") != row["date"]]
+    # 출처를 바꾼 날 그래프가 비지 않도록 KOMIS 일별 이력으로 지난 날짜를 채운다.
+    # TRDB가 그날 아침 실행했다면 봤을 값 = 그 날짜보다 앞선 가장 최근 KOMIS 고시.
+    from bisect import bisect_left
+    for r in price_data.get("spot", []):
+        kh = sorted(r.get("komis_hist") or [])
+        if r.get("status") != "OK" or not kh:
+            continue
+        ds = [d for d, _ in kh]
+        n = 0
+        for h in hist:
+            if h.get(r["key"]) is not None:
+                continue
+            i = bisect_left(ds, h["date"]) - 1
+            if i >= 0 and (datetime.strptime(h["date"], "%Y-%m-%d") - datetime.strptime(ds[i], "%Y-%m-%d")).days <= 5:
+                h[r["key"]] = kh[i][1]
+                n += 1
+        if n:
+            print(f"  [이력 채움] {r['name']}: KOMIS 일별 고시로 {n}일치")
     hist.append(row)
     hist.sort(key=lambda x: x["date"])
 
