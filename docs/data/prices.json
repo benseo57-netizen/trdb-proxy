@@ -2601,5 +2601,28 @@
   "tc_insert_west": 192.11,
   "tc_conc_cn": 11.23,
   "tc_conc_west": 32.69
+ },
+ {
+  "date": "2027-01-02",
+  "src": "komis1",
+  "usd_cny": 6.6665,
+  "wo3": 93064.11,
+  "apt_cn": 81055.84,
+  "apt_rott": 2900.0,
+  "scrap_sludge": null,
+  "scrap_cnc": null,
+  "scrap_ball": null,
+  "conc65": 47657.83,
+  "wc_new": 172.0,
+  "wc_regen": null,
+  "co_sulph": 9511.65,
+  "cn_west_x": 3.166,
+  "regen_ratio": null,
+  "scrap_ins_eu": 84.68,
+  "scrap_slg_eu": 38.106,
+  "tc_sludge_west": 230.05,
+  "tc_insert_west": 192.11,
+  "tc_conc_cn": 11.23,
+  "tc_conc_west": 32.69
  }
 ]
